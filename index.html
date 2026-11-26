@@ -2400,6 +2400,9 @@
   table.kw-table td.kw-t .kw-word { user-select: text; }
   .kw-copy { border: none; background: transparent; padding: 0 4px; margin-left: 4px; color: var(--text-tertiary); cursor: pointer; opacity: 0; font-size: 13px; vertical-align: -2px; }
   tr:hover .kw-copy { opacity: 1; }
+  table.kw-table tr.kw-nodata td { color: #94a3b8; }   /* v5.37：この期間に動きのなかった行（0の行） */
+  table.kw-table tr.kw-nodata td .kw-word { color: #64748b; }
+  .kw-nod { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 4px; background: #f1f5f9; color: #64748b; border: 1px dashed #cbd5e1; font-size: 11px; font-weight: 800; line-height: 17px; vertical-align: 1px; cursor: help; }
   .kw-stop { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 4px; background: #e5e7eb; color: #4b5563; border: 1px solid #cbd5e1; font-size: 11px; font-weight: 800; line-height: 17px; vertical-align: 1px; cursor: help; }
   tr.kw-stopped td.kw-t .kw-word { color: #6b7280; }
   .kw-copy:hover { color: var(--purple); }
@@ -2803,7 +2806,7 @@
     <div class="name"><span class="ama">Ama</span><span class="check">check</span></div>
   </div>
   <button class="newtab-btn" id="open-newtab" title="商品マスタ画面を新しいタブで開く"><span class="nt-ico">↗</span> 新しいタブ</button>
-  <span class="version">v5.35</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
+  <span class="version">v5.37</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
   <!-- v4.47：ヘッダーの右は ADcheck v1.1514 の決まりで3つのまとまり（ときどき使う｜毎日の作業｜表示・データ）。塗りつぶしは主役（レポート追加＝ブランドの橙）と警告（赤・光る）だけ -->
   <div class="header-right">
     <div class="hg">
@@ -3775,6 +3778,7 @@ const STORAGE_RETURNS = 'amacheck_returns_v1';
 const STORAGE_CAT = 'amacheck_categories_v1';
 const STORAGE_CAMPURL = 'amacheck_campurl_v1';   // v3.14：キャンペーン名 → 広告管理画面のURL
 const STORAGE_KWWATCH = 'amacheck_kwwatch_v1';
+const STORAGE_KWWOFF = 'amacheck_kwwoff_v1';   // v5.36：注視を外したKWのメモ（もう一度注視にしたら戻す）
 const STORAGE_BIDHIST = 'amacheck_bidhist_v1';
 const STORAGE_CAMPPANEL = 'amacheck_camppanel_v1';
 // ============================================
@@ -4124,7 +4128,7 @@ const CAMP_URL_OLD = {
 function saveCampUrls(){ return persistKey(STORAGE_CAMPURL, campUrls); }
 function campUrlOf(name){ const u = campUrls && campUrls[String(name || '').trim()]; return (typeof u === 'string' && /^https:\/\//i.test(u)) ? u : ''; }
 
-const AMACHECK_KEYS = [STORAGE_PRODUCTS, STORAGE_SHIPMENTS, STORAGE_SALES, STORAGE_ADDATA, STORAGE_ADCAMP, STORAGE_ADKW, STORAGE_ADCLOSE, STORAGE_PL, STORAGE_RETURNS, STORAGE_CAT, STORAGE_CAMPAIGNS, STORAGE_CAMPURL, STORAGE_PURCH, STORAGE_CHGLOG, STORAGE_KWWATCH, STORAGE_BIDHIST, STORAGE_CAMPPANEL, STORAGE_CAMPTPL, STORAGE_ANALYZE, STORAGE_MPL];
+const AMACHECK_KEYS = [STORAGE_PRODUCTS, STORAGE_SHIPMENTS, STORAGE_SALES, STORAGE_ADDATA, STORAGE_ADCAMP, STORAGE_ADKW, STORAGE_ADCLOSE, STORAGE_PL, STORAGE_RETURNS, STORAGE_CAT, STORAGE_CAMPAIGNS, STORAGE_CAMPURL, STORAGE_PURCH, STORAGE_CHGLOG, STORAGE_KWWATCH, STORAGE_BIDHIST, STORAGE_CAMPPANEL, STORAGE_CAMPTPL, STORAGE_ANALYZE, STORAGE_MPL, STORAGE_KWWOFF];
 
 // ==== 永続化: IndexedDB（大容量）優先。使えない時は localStorage(圧縮) にフォールバック ====
 function idbOpen(){
@@ -4182,7 +4186,7 @@ function persistKey(key, obj){
   const r = lzSet(key, obj); scheduleSync(); return r;
 }
 function amacheckStateMap(){
-  return { [STORAGE_PRODUCTS]: products, [STORAGE_SHIPMENTS]: shipments, [STORAGE_SALES]: saleRanges, [STORAGE_ADDATA]: adData, [STORAGE_ADCAMP]: adCampData, [STORAGE_ADKW]: adKwData, [STORAGE_ADCLOSE]: adClose, [STORAGE_PL]: plData, [STORAGE_RETURNS]: returnsData, [STORAGE_CAT]: categories, [STORAGE_CAMPAIGNS]: adCampaigns, [STORAGE_CAMPURL]: campUrls, [STORAGE_PURCH]: purchData, [STORAGE_CHGLOG]: globalChangeLogs, [STORAGE_KWWATCH]: kwWatch, [STORAGE_BIDHIST]: kwBidHist, [STORAGE_CAMPPANEL]: campPanels, [STORAGE_CAMPTPL]: campTpls, [STORAGE_ANALYZE]: analyzeStore, [STORAGE_MPL]: mplCfg };
+  return { [STORAGE_PRODUCTS]: products, [STORAGE_SHIPMENTS]: shipments, [STORAGE_SALES]: saleRanges, [STORAGE_ADDATA]: adData, [STORAGE_ADCAMP]: adCampData, [STORAGE_ADKW]: adKwData, [STORAGE_ADCLOSE]: adClose, [STORAGE_PL]: plData, [STORAGE_RETURNS]: returnsData, [STORAGE_CAT]: categories, [STORAGE_CAMPAIGNS]: adCampaigns, [STORAGE_CAMPURL]: campUrls, [STORAGE_PURCH]: purchData, [STORAGE_CHGLOG]: globalChangeLogs, [STORAGE_KWWATCH]: kwWatch, [STORAGE_BIDHIST]: kwBidHist, [STORAGE_CAMPPANEL]: campPanels, [STORAGE_CAMPTPL]: campTpls, [STORAGE_ANALYZE]: analyzeStore, [STORAGE_MPL]: mplCfg, [STORAGE_KWWOFF]: kwWatchOff };
 }
 
 // ================= GitHub クラウド同期 =================
@@ -4326,6 +4330,8 @@ async function bootstrap(){
   globalChangeLogs = await load(STORAGE_CHGLOG, []);   // v3.73
   if (!Array.isArray(globalChangeLogs)) globalChangeLogs = [];
   kwWatch = await load(STORAGE_KWWATCH, {});   // v3.91
+  kwWatchOff = await load(STORAGE_KWWOFF, {});   // v5.36
+  if (!kwWatchOff || typeof kwWatchOff !== 'object' || Array.isArray(kwWatchOff)) kwWatchOff = {};
   kwBidHist = await load(STORAGE_BIDHIST, {});   // v4.12
   campPanels = await load(STORAGE_CAMPPANEL, {});   // v4.23
   campTpls = await load(STORAGE_CAMPTPL, []);   // v4.26
@@ -8159,6 +8165,16 @@ function kwStopMap(act){
   });
   return { map, latest };
 }
+// v5.37：データ全体に出てくるグループ（いまの絞り込み・まとめ方で）。同じ条件なら前の結果を使う
+let _kwUniC = { sig: '', list: [] };
+function kwUniverse(isStopRow){
+  const ds = kwDates(); if (!ds.length) return [];
+  const sig = [kwType, kwCamp, kwKind, kwSearch, kwGroup, kwShowPaused ? 1 : 0, kwCampAllow ? Array.from(kwCampAllow).join('\t') : '', ds.length, ds[0], ds[ds.length - 1], Object.keys(kwWatch || {}).length].join('\u0001');
+  if (_kwUniC.sig === sig) return _kwUniC.list;
+  const rr = kwRows(ds[0], ds[ds.length - 1]);
+  const list = kwAggregate(kwShowPaused ? rr : rr.filter(r => !isStopRow(r)));
+  _kwUniC = { sig, list }; return list;
+}
 function kwGroupKey(r){
   if (kwGroup === 'kw') return 'K|' + r.target;
   if (kwGroup === 'camp') return 'C|' + r.campaign;
@@ -8338,6 +8354,13 @@ function renderAdKwView(){
 
   let groups = kwAggregate(rows);
   if (kwHideZero) groups = groups.filter(gp => gp.cost > 0);
+  else {
+    // v5.37：「費用0・動きなしの行も出す」のときは、この期間に何も起きなかった（表示・クリックなし＝行が無い）KWも0の行で出す。
+    //   対象＝データ全体に出てくるKW（同じ絞り込み。「有効なものだけ」なら止まっているものは除く）
+    const have = new Set(groups.map(g => g.key));
+    kwUniverse(isStopRow).forEach(u => { if (have.has(u.key)) return;
+      groups.push(kwDerive(Object.assign({}, u, { imp: 0, clicks: 0, cost: 0, orders: 0, sales: 0, shareW: 0, shareImp: 0, days: new Set(), noData: true }))); });
+  }
   groups.forEach(gp => xOn.forEach(d => { const g2 = xMap[d[1]].get(gp.key); gp[d[1]] = g2 ? g2.roas : null; }));   // v5.35
   const nHi = groups.filter(gp => gp.judge === 'hi').length, nMid = groups.filter(gp => gp.judge === 'mid').length, nLo = groups.filter(gp => gp.judge === 'lo').length;
   const dir = kwSortDir === 'asc' ? 1 : -1;
@@ -8350,7 +8373,7 @@ function renderAdKwView(){
   h += '<div class="kw-count"><b>' + groups.length + '件</b>　ROAS：<span class="kw-dot hi"></span><span class="kw-r-hi">300%以上 ' + nHi + '</span>　<span class="kw-dot mid"></span><span class="kw-r-mid">200〜299% ' + nMid + '</span>　<span class="kw-dot lo"></span><span class="kw-r-lo">199%以下 ' + nLo + '</span>'
     + '<span class="kw-hint">行をクリックすると、そのワードの日別・月別の推移（グラフ・表）が開きます</span>'
     + (() => { const ck = kwCheckAll(); const n = ck.bad.length + ck.diff.length; return n ? '<button type="button" class="kwc-warn' + (ck.bad.length ? ' bad' : '') + '" id="kw-check-open" title="KWデータと広告データの費用合計を日ごとに比べた結果">⚠ KWデータを確認（' + (ck.bad.length ? '正しくない日 ' + ck.bad.length + '日' : '') + (ck.bad.length && ck.diff.length ? '・' : '') + (ck.diff.length ? '合わない日 ' + ck.diff.length + '日' : '') + '）</button>' : ''; })()   // v3.13：問題のない時はボタンを出さない（取り込み時の点検は残す）
-    + '<label class="kw-chk" title="選んだ期間に広告費が0円（クリックが0回）の行も一覧に出します。表示はあるのにクリックされないキーワードを探す時に"><input type="checkbox" id="kw-showzero"' + (kwHideZero ? '' : ' checked') + '> 費用0の行も出す</label></div>';
+    + '<label class="kw-chk" title="選んだ期間に広告費が0円（クリックが0回）の行と、表示もクリックもなかった（その期間のデータに出てこない）キーワードも一覧に出します。動いていないキーワードを探す時に"><input type="checkbox" id="kw-showzero"' + (kwHideZero ? '' : ' checked') + '> 費用0・動きなしの行も出す</label></div>';
 
   // グループ内のキーワードがすべて止まっていれば「停」（stopInfo は上で作った。v5.30）
   const stopOf = (gp) => {
@@ -8359,7 +8382,8 @@ function renderAdKwView(){
     const since = infos.map(x => x.since).filter(Boolean).sort();
     return { why: Array.from(new Set(infos.map(x => x.why))).join('／'), since: since.length ? since[since.length - 1] : '' };
   };
-  const stopBadge = (gp) => { const s = stopOf(gp); return s ? '<span class="kw-stop" title="停止中' + (s.since ? '（' + escapeHtml(graphPeriodText(s.since).slice(5)) + '〜）' : '') + '：' + escapeHtml(s.why) + '">停</span>' : ''; };
+  const stopBadge = (gp) => { const s = stopOf(gp); return (s ? '<span class="kw-stop" title="停止中' + (s.since ? '（' + escapeHtml(graphPeriodText(s.since).slice(5)) + '〜）' : '') + '：' + escapeHtml(s.why) + '">停</span>' : '')
+    + (gp.noData ? '<span class="kw-nod" title="この期間は表示もクリックもなく、データに出てきません（入札額は最後に出てきた日の値）">動きなし</span>' : ''); };   // v5.37
   const labelCells = (gp) => {
     const cp = (t) => t ? '<button type="button" class="kw-copy" data-copy="' + escapeHtml(t) + '" title="「' + escapeHtml(t) + '」をコピー"><svg class="icn"><use href="#i-copy"/></svg></button>' : '';
     if (kwGroup === 'camp') return '<td class="kw-t"><span class="kw-badge ' + gp.type.toLowerCase() + '">' + gp.type + '</span><span class="kw-word">' + escapeHtml(gp.campaign) + '</span>' + stopBadge(gp) + cp(gp.campaign) + '</td><td class="kw-m">' + gp.camps.size + '</td>';
@@ -8400,7 +8424,7 @@ function renderAdKwView(){
     const nCols = (kwGroup === 'camp' ? 3 : 4) + (kwGroup === 'kwmatch' ? 2 : 0) + 11 + xOn.length;
     kwRowKeys = groups.map(g => g.key);   // KW推移モーダルの「上のワード／下のワード」用（表の並び順）
     groups.forEach(gp => {
-      h += '<tr class="kw-row' + (kwGroup === 'kwmatch' && kwIsWatched(gp.key) ? ' kww-on' : '') + (stopOf(gp) ? ' kw-stopped' : '') + (gp.key === kwLastKey ? ' kw-last' : '') + ' j-' + (gp.judge || 'none') + '" data-key="' + escapeHtml(gp.key) + '"' + (gp.key === kwLastKey ? ' title="さっき推移の画面で見ていた行"' : '') + '>' + '<td class="kw-jc">' + kwJudge(gp.judge) + '</td>' + labelCells(gp)
+      h += '<tr class="kw-row' + (gp.noData ? ' kw-nodata' : '') + (kwGroup === 'kwmatch' && kwIsWatched(gp.key) ? ' kww-on' : '') + (stopOf(gp) ? ' kw-stopped' : '') + (gp.key === kwLastKey ? ' kw-last' : '') + ' j-' + (gp.judge || 'none') + '" data-key="' + escapeHtml(gp.key) + '"' + (gp.key === kwLastKey ? ' title="さっき推移の画面で見ていた行"' : '') + '>' + '<td class="kw-jc">' + kwJudge(gp.judge) + '</td>' + labelCells(gp)
         + (kwGroup === 'kwmatch' ? '<td class="num">' + kwYen(gp.bid) + '</td>' : '')
         + '<td class="num">' + kwNum(gp.imp) + '</td><td class="num">' + kwNum(gp.clicks) + '</td><td class="num">' + kwPct(gp.ctr, 2) + '</td><td class="num">' + kwYen(gp.cpc) + '</td>'
         + '<td class="num strong">' + kwYen(gp.cost) + '</td><td class="num">' + kwNum(gp.orders) + '</td><td class="num">' + kwYen(gp.sales) + '</td><td class="num">' + kwPct(gp.cvr) + '</td>'
@@ -12134,7 +12158,7 @@ function campRenameData(oldN, newN){
   Object.keys((purchData && purchData.month) || {}).forEach(k => fixP(purchData.month[k]));
   Object.keys(adCampData || {}).forEach(d => (Array.isArray(adCampData[d]) ? adCampData[d] : []).forEach(x => { if (String(x.name || '').trim() === oldN) { x.name = newN; n++; } }));
   const moveKeys = (obj) => { let ch = false; Object.keys(obj || {}).forEach(k => { const k2 = fixKey(k); if (k2 !== k) { if (!(k2 in obj)) obj[k2] = obj[k]; delete obj[k]; ch = true; } }); return ch; };
-  const wCh = moveKeys(kwWatch), bCh = moveKeys(kwBidHist);
+  const wCh = moveKeys(kwWatch), bCh = moveKeys(kwBidHist), oCh = moveKeys(kwWatchOff);   // v5.36：外したKWのメモも
   let uCh = false, pCh = false;
   if (campUrls && campUrls[oldN] != null) { if (campUrls[newN] == null) campUrls[newN] = campUrls[oldN]; delete campUrls[oldN]; uCh = true; }
   if (campPanels && campPanels[oldN] != null) { if (campPanels[newN] == null) campPanels[newN] = campPanels[oldN]; delete campPanels[oldN]; pCh = true; }
@@ -12142,7 +12166,7 @@ function campRenameData(oldN, newN){
   try { if (kwaCamp === oldN) kwaCamp = newN; } catch (e) {}
   try { if (kwmmCamp === oldN) kwmmCamp = newN; } catch (e) {}
   if (n) { saveAdKwData(); savePurchData(); saveAdCampData(); }
-  if (wCh) saveKwWatch(); if (bCh) saveBidHist(); if (uCh) saveCampUrls(); if (pCh) saveCampPanels();
+  if (wCh) saveKwWatch(); if (oCh) saveKwWatchOff(); if (bCh) saveBidHist(); if (uCh) saveCampUrls(); if (pCh) saveCampPanels();
   if (n || wCh || bCh || uCh || pCh) campNameCachesReset();
   return { n, any: !!(n || wCh || bCh || uCh || pCh) };
 }
@@ -13252,10 +13276,22 @@ let kwWatch = {};
 function saveKwWatch(){ return persistKey(STORAGE_KWWATCH, kwWatch); }
 const kwWKey = r => 'M|' + kwMatchKey(r);
 const kwIsWatched = k => !!(kwWatch && kwWatch[k]);
+// v5.36：注視を外したKWのメモ・基準日を取っておく（kwWatchOff[key] = { memo, base, at:前に注視にした日, off:外した日 }）。もう一度注視にしたら戻す
+let kwWatchOff = {};
+function saveKwWatchOff(){ return persistKey(STORAGE_KWWOFF, kwWatchOff); }
 function kwWatchSet(k, on){
   if (!k) return;
-  if (on) { if (!kwWatch[k]) kwWatch[k] = { at: todayStr(), base: '', memo: '' }; }   // v4.02：at＝☑した日（注視チェック日）
-  else delete kwWatch[k];
+  if (on) {
+    if (!kwWatch[k]) {
+      const old = kwWatchOff[k];
+      kwWatch[k] = { at: todayStr(), base: (old && old.base) || '', memo: (old && old.memo) || '' };   // v4.02：at＝☑した日（注視チェック日）。v5.36：前のメモ・基準日を戻す
+      if (old) { delete kwWatchOff[k]; saveKwWatchOff(); }
+    }
+  } else {
+    const w = kwWatch[k];
+    if (w && ((w.memo || '').trim() || w.base)) { kwWatchOff[k] = { memo: w.memo || '', base: w.base || '', at: w.at || '', off: todayStr() }; saveKwWatchOff(); }   // v5.36
+    delete kwWatch[k];
+  }
   saveKwWatch(); kwWatchSync();
 }
 // 画面に出ている注視のチェック・タブの件数をそろえる
