@@ -680,6 +680,15 @@
   .pl-input::placeholder { color: var(--text-tertiary); }
   /* 全体収支：手入力2列は通常テキスト表示（他列と同じ）、クリックで入力 */
   .pl-table td.pl-edit { cursor: cell; }
+  /* v5.38：商品-売上データの上の「暫定のままの月」の案内 */
+  .ps-provnote { margin: 0 0 12px; padding: 12px 16px; border: 1px solid #fcd34d; border-left: 5px solid #f59e0b; border-radius: 10px; background: #fffbeb; color: #78350f; font-size: 13.5px; line-height: 1.7; }
+  .ps-pv-h { font-weight: 800; font-size: 14.5px; color: #92400e; margin-bottom: 4px; }
+  .ps-provnote ul { margin: 0 0 6px; padding-left: 20px; }
+  .ps-pv-go { margin-left: 6px; padding: 1px 10px; border: 1px solid #f59e0b; border-radius: 999px; background: #fff; color: #b45309; font-weight: 700; font-size: 12px; cursor: pointer; font-family: inherit; }
+  .ps-pv-go:hover { background: #fef3c7; }
+  .ps-pv-now { color: #b45309; font-weight: 700; font-size: 12px; margin-left: 4px; }
+  .ps-pv-how code { background: #fef3c7; padding: 0 4px; border-radius: 4px; font-size: 12.5px; }
+  .ps-pv-btns { margin-top: 8px; }
   /* v4.80：暫定の値（C・B がまだ無い月） */
   .pl-table td.pl-provc { color: #92400e; font-style: italic; }
   .pl-prov { display: inline-block; font-size: 10px; font-weight: 700; font-style: normal; color: #b45309; background: #fef3c7; border: 1px solid #fcd34d; border-radius: 4px; padding: 0 4px; margin-left: 5px; vertical-align: 1px; line-height: 1.4; cursor: help; }
@@ -2806,7 +2815,7 @@
     <div class="name"><span class="ama">Ama</span><span class="check">check</span></div>
   </div>
   <button class="newtab-btn" id="open-newtab" title="商品マスタ画面を新しいタブで開く"><span class="nt-ico">↗</span> 新しいタブ</button>
-  <span class="version">v5.37</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
+  <span class="version">v5.39</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
   <!-- v4.47：ヘッダーの右は ADcheck v1.1514 の決まりで3つのまとまり（ときどき使う｜毎日の作業｜表示・データ）。塗りつぶしは主役（レポート追加＝ブランドの橙）と警告（赤・光る）だけ -->
   <div class="header-right">
     <div class="hg">
@@ -4347,7 +4356,7 @@ async function bootstrap(){
   if (!purchData.day || typeof purchData.day !== 'object') purchData.day = {};
   if (!purchData.month || typeof purchData.month !== 'object') purchData.month = {};
   if (!purchData.monthMeta || typeof purchData.monthMeta !== 'object') purchData.monthMeta = {};   // v4.82：{ 'YYYY-MM': { prov:true, fetched:'YYYY-MM-DD' } }＝暫定の E
-  setTimeout(() => { try { const st = purchProvStale(); if (st.length) toast('E（購入商品データ）が暫定のままの月があります：' + st.map(m => m.replace('-', '/')).join('・') + '。16日を過ぎたので、確定の E を取り直してください'); } catch (e) {} }, 2500);
+  setTimeout(() => { try { const st = purchProvStale(); if (st.length) toast('購入商品データ（E）が暫定のまま：' + st.map(m => m.replace('-', '/')).join('・') + '　確定を取り直してください', { label: '確かめる', onClick: () => { psMonth = st[0]; psDay = ''; switchView('psales'); } }); } catch (e) {} }, 2500);   // v5.38：押すと商品-売上データのその月へ（上に取り直しの案内が出る）
   setTimeout(() => { try { const a = purchAutoRegister(); if (a.length) toast('購入商品データにある商品マスタに無い商品 ' + a.length + '件を、撤退済み商品に登録しました'); } catch (e) {} }, 0);
   campUrls = await load(STORAGE_CAMPURL, null);
   if (!campUrls || typeof campUrls !== 'object' || Array.isArray(campUrls)) { campUrls = Object.assign({}, CAMP_URL_DEFAULTS); saveCampUrls(); }
@@ -11138,6 +11147,16 @@ function purchProvFromName(name, ym){ const m = String(name).match(/暫定-(\d{2
 // その月の E が暫定なら { prov:true, fetched:'YYYY-MM-DD' }（確定・E 無しは null）
 function purchProv(ym){ const m = purchData && purchData.monthMeta && purchData.monthMeta[ym]; return (m && m.prov && purchData.month && purchHasRows(purchData.month[ym])) ? m : null; }
 function purchProvMd(ym){ const m = purchProv(ym); return m && m.fetched ? (+m.fetched.slice(5, 7)) + '/' + (+m.fetched.slice(8, 10)) : ''; }
+// v5.38：商品-売上データの上に出す「暫定のままの月」の案内（取り直しの時期を過ぎた月があるときだけ）。確定の E を入れると消える
+function purchProvNoteHtml(){
+  let st = []; try { st = purchProvStale(); } catch (e) {} if (!st.length) return '';
+  return '<div class="ps-provnote"><div class="ps-pv-h">⚠ E（購入商品データ・月別）が暫定のままの月があります</div><ul>'
+    + st.map(ym => '<li><b>' + (+ym.slice(0, 4)) + '年' + (+ym.slice(5, 7)) + '月</b>：' + purchProvMd(ym) + ' に取った暫定です（' + (+ymAddMonths(ym, 1).slice(5, 7)) + '/16 を過ぎたので、確定の数字を取れます）'
+      + (ym !== psMonth ? ' <button type="button" class="ps-pv-go" data-ym="' + ym + '">この月を見る</button>' : ' <span class="ps-pv-now">← いま表示中</span>') + '</li>').join('') + '</ul>'
+    + '<div class="ps-pv-how"><b>やること：</b>① Amazon 月別一括ダウンローダーで、その月を選んで「購入商品-買われた商品別の広告売上」をもう一度取る（16日以降に取ると「暫定」の付かない <code>E-購入商品データ-' + st[0] + '.csv</code> になる）　② この画面の上の［＋レポート追加］でそのファイルを入れる。確定の E が入ると、月のドロップダウンの「暫定」とこの案内が消えます。</div>'
+    + '<div class="ps-pv-btns"><button type="button" class="primary ps-pv-add" onclick="openReportModal()">＋レポート追加を開く</button></div></div>';
+}
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.ps-pv-go'); if (!b) return; psMonth = b.dataset.ym; psDay = ''; renderPsalesView(); });   // v5.38
 // 暫定のまま取り直しの時期（翌月16日）を過ぎた月
 function purchProvStale(){ const t = todayStr(); return Object.keys((purchData && purchData.monthMeta) || {}).filter(ym => purchProv(ym) && t >= ymAddMonths(ym, 1) + '-16').sort(); }
 const PROV_BADGE = (ym, extra) => '<span class="pm-src pm-src-d pd-prov" style="' + (extra || '') + '" title="E（購入商品データ・月別）は ' + purchProvMd(ym) + ' に取った暫定です。広告売上は後から増えるので、' + (+ymAddMonths(ym, 1).slice(5, 7)) + '/16 以降に取り直すと確定になります">暫定</span>';
@@ -11588,7 +11607,7 @@ function renderPsalesTable(){
     tb += '</tr>';
   });
   if (!rows.length) tb = '<tr><td colspan="' + (cols.length + 3 + segs.filter(x => x.col).length) + '" style="text-align:center;color:var(--text-tertiary);padding:28px;">' + (psFilter || psSearch ? '条件に合う商品がありません' : (psKubun && psKubun !== 'all' ? '該当する商品がありません（' + KUBUN_LABELS[psKubun] + '）' : '表示する商品がありません')) + '</td></tr>';
-  body.innerHTML = '<div class="table-wrap ps-wrap"><table class="ad-table ps-table" style="width:100%;min-width:' + tw + 'px">' + cg + '<thead>' + h1 + h2 + h3 + '</thead><tbody>' + tb + '</tbody></table></div>';
+  body.innerHTML = purchProvNoteHtml() + '<div class="table-wrap ps-wrap"><table class="ad-table ps-table" style="width:100%;min-width:' + tw + 'px">' + cg + '<thead>' + h1 + h2 + h3 + '</thead><tbody>' + tb + '</tbody></table></div>';
   body.querySelectorAll('.ps-sortable').forEach(th => th.addEventListener('click', () => psSortBy(th.dataset.k)));
   body.querySelectorAll('.ps-gbtn').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); psToggleGroup(b.dataset.g); }));
   body.querySelectorAll('.kb-sel').forEach(sel => { sel.addEventListener('change', () => onKubunChange(sel)); sel.addEventListener('click', e => e.stopPropagation()); });   // v4.28
