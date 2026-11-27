@@ -1580,12 +1580,13 @@
   }
   .tab-group-gap { margin-left: 12px; }
   .tab-row .tab-break { flex-basis: 100%; height: 0; }
-  .tab-row:not(.tab-row-st) > .tab, .tab-row:not(.tab-row-st) > .tab-lead > .tab { padding-left: 8px; padding-right: 8px; }   /* v5.40：1行目が折り返さないよう少し詰める（10px→8px） */
-  .tab-row > .tab-group-gap, .tab-row > .tab-lead > .tab-group-gap { margin-left: 10px; }
-  /* v5.41：どの行も右端まで並べる（余った幅をタブの間に均等に配る）。【…】の見出しはすぐ後ろのタブと一緒（.tab-lead）にして離さない */
-  .tabs > .tab-row { justify-content: space-between; }
+  .tab-row:not(.tab-row-st) > .tab, .tab-row:not(.tab-row-st) .tab-lead > .tab, .tab-movable > .tab { padding-left: 8px; padding-right: 8px; }   /* v5.40：1行目が折り返さないよう少し詰める（10px→8px） */
+  .tab-row > .tab-group-gap, .tab-row .tab-lead > .tab-group-gap { margin-left: 10px; }
+  /* v5.41：【…】の見出しはすぐ後ろのタブと一緒（.tab-lead）にして離さない（v5.43：右端まで広げるのはやめて左寄せ） */
+  .tab-movable { display: contents; }
   .tab-lead { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
-  @media (max-width: 1400px) { .tab-row:not(.tab-row-st) > .tab, .tab-row:not(.tab-row-st) > .tab-lead > .tab { padding-left: 5px; padding-right: 5px; font-size: 14.6px; } .tab-row:not(.tab-row-st) > .tab-lead > .tab-group { font-size: 14.6px; } .tab-row > .tab-lead > .tab-group-gap { margin-left: 6px; } }   /* v5.40：狭い画面でも1行目を1行に */
+  @media (max-width: 1400px) { .tab-row:not(.tab-row-st) > .tab, .tab-row:not(.tab-row-st) .tab-lead > .tab, .tab-movable > .tab { padding-left: 5px; padding-right: 5px; font-size: 14.6px; } .tab-row:not(.tab-row-st) .tab-lead > .tab-group { font-size: 14.6px; } .tab-row .tab-lead > .tab-group-gap { margin-left: 6px; } }   /* v5.40：狭い画面でも1行目を1行に */
+  @media (max-width: 1320px) { .tab-row:not(.tab-row-st) > .tab, .tab-row:not(.tab-row-st) .tab-lead > .tab, .tab-movable > .tab { padding-left: 3px; padding-right: 3px; font-size: 14px; } .tab-row:not(.tab-row-st) .tab-lead > .tab-group { font-size: 14px; } }   /* v5.43：さらに狭い画面 */   /* v5.43：【基礎情報】のまとまり（1行目／2行目へ動かす） */
   /* v4.28：【状態】の行（ヘッダーの一番下。ほかのタブより少し小さく・詰めて1行に） */
   .tab-row.tab-row-st { gap: 1px; padding-bottom: 2px; }
   .tab-group.tg-st { color: #9333ea; font-size: 14.3px; margin-right: 4px; }
@@ -2821,7 +2822,7 @@
     <div class="name"><span class="ama">Ama</span><span class="check">check</span></div>
   </div>
   <button class="newtab-btn" id="open-newtab" title="商品マスタ画面を新しいタブで開く"><span class="nt-ico">↗</span> 新しいタブ</button>
-  <span class="version">v5.41</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
+  <span class="version">v5.43</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
   <!-- v4.47：ヘッダーの右は ADcheck v1.1514 の決まりで3つのまとまり（ときどき使う｜毎日の作業｜表示・データ）。塗りつぶしは主役（レポート追加＝ブランドの橙）と警告（赤・光る）だけ -->
   <div class="header-right">
     <div class="hg">
@@ -2886,6 +2887,21 @@
     <button class="tab" data-tab="returns">
       返品率
     </button>
+    <!-- v5.43：【基礎情報】は1行目の【確定】の右。1行目に入りきらない画面の幅のときは tabsFitInfo() が2行目の右へ移す -->
+    <span class="tab-movable" id="tabs-info">
+    <span class="tab-lead"><span class="tab-group tab-group-gap tg-info">【基礎情報】</span>
+    <button class="tab" data-tab="master">
+      商品マスタ
+      <span class="count" id="tab-master-count"></span>
+    </button></span>
+    <button class="tab" data-tab="campaign">
+      広告キャンペーン
+    </button>
+    <button class="tab tab-dim" data-tab="withdrawn" title="撤退済みにした商品の一覧（商品マスタからは非表示）">
+      撤退済み商品
+      <span class="count" id="tab-withdrawn-count"></span>
+    </button>
+    </span>
   </div>
   <div class="tab-row tab-row2"><!-- v3.94：【広告調整】から後ろは2行目。v5.40：別の行に分けた（1行目だけ右に「ヘッダーを隠す」の分を空けるため） -->
     <!-- v3.91：KW-全体データと【入札単価対策】を追加 -->
@@ -2903,19 +2919,6 @@
     </button></span>
     <button class="tab" data-tab="kwwtrend">
       注視分-月別推移
-    </button>
-    <!-- v5.40：【基礎情報】は2行目の【入札単価対策】の右へ（1行目が長くて3行に折り返し、右の「ヘッダーを隠す」とも重なっていたため） -->
-    <span class="tab-lead"><span class="tab-group tab-group-gap tg-info">【基礎情報】</span>
-    <button class="tab" data-tab="master">
-      商品マスタ
-      <span class="count" id="tab-master-count"></span>
-    </button></span>
-    <button class="tab" data-tab="campaign">
-      広告キャンペーン
-    </button>
-    <button class="tab tab-dim" data-tab="withdrawn" title="撤退済みにした商品の一覧（商品マスタからは非表示）">
-      撤退済み商品
-      <span class="count" id="tab-withdrawn-count"></span>
     </button>
   </div>
   <!-- v4.28：【状態】＝区分ごとの商品-売上データ（ADcheck の【状態】ブロックを Amazon 向けに）。ヘッダーの一番下・少し小さいボタン -->
@@ -8597,7 +8600,18 @@ function kwToggleSteps(){
 }
 // v3.71：「ヘッダーを隠す」は全ページ共通で1つ。タブの行の右端（撤退済み商品の右の画面端）に置く（ADcheck の「上部を隠す」と同じ）。
 //   隠している間は、そのボタンだけの細い行になる。KW-日月別データでは「ヘッダー2まで隠す」も並ぶ
+// v5.43：【基礎情報】は1行目に置き、1行目が1行に収まらない画面の幅なら2行目の右へ移す（変に3行にならないように）
+function tabsFitInfo(){
+  const g = document.getElementById('tabs-info'), r1 = document.querySelector('nav.tabs > .tab-row'), r2 = document.querySelector('nav.tabs > .tab-row2');
+  if (!g || !r1 || !r2) return;
+  if (g.parentNode !== r1) r1.appendChild(g);
+  const items = Array.from(r1.querySelectorAll('.tab, .tab-group'));
+  const tops = items.map(e => e.getBoundingClientRect().top).filter(v => v || v === 0);
+  if (tops.length && Math.max(...tops) - Math.min(...tops) > 8) r2.appendChild(g);
+}
+window.addEventListener('resize', () => { try { tabsFitInfo(); } catch (e) {} });
 function kwPlaceHideBtns(){
+  try { tabsFitInfo(); } catch (e) {}
   const box = document.getElementById('adkw-hide-btns'); if (!box) return;
   const hidden = document.body.classList.contains('header-hidden');
   const v = document.getElementById('adkw-view');
