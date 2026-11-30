@@ -2025,6 +2025,9 @@
   .kwm-memo-l em { display: block; font-style: normal; font-size: 11px; font-weight: 600; color: #b45309; }
   #kwm-memo-ta { flex: 1 1 auto; min-height: 32px; resize: none; font-size: 14px; line-height: 1.5; padding: 5px 10px; border: 1px solid #fcd34d; border-radius: 7px; background: #fff; font-family: inherit; overflow-y: auto; }
   #kwm-memo-ta:focus { outline: none; border-color: #f59e0b; box-shadow: 0 0 0 3px rgba(245,158,11,0.18); }
+  .kwm-memo.off { background: #f8fafc; border-bottom-color: #e2e8f0; }   /* v5.44：注視を外したKWのメモ */
+  .kwm-memo.off .kwm-memo-l, .kwm-memo.off .kwm-memo-l em { color: #64748b; }
+  .kwm-memo.off #kwm-memo-ta { border-color: #cbd5e1; }
   .kwm-memo-st { flex: 0 0 auto; width: 74px; font-size: 12px; color: #15803d; font-weight: 700; padding-top: 7px; }
   .kwm-watch.on { background: #c026d3; color: #fff; }
   .tab {
@@ -2822,7 +2825,7 @@
     <div class="name"><span class="ama">Ama</span><span class="check">check</span></div>
   </div>
   <button class="newtab-btn" id="open-newtab" title="商品マスタ画面を新しいタブで開く"><span class="nt-ico">↗</span> 新しいタブ</button>
-  <span class="version">v5.43</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
+  <span class="version">v5.44</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
   <!-- v4.47：ヘッダーの右は ADcheck v1.1514 の決まりで3つのまとまり（ときどき使う｜毎日の作業｜表示・データ）。塗りつぶしは主役（レポート追加＝ブランドの橙）と警告（赤・光る）だけ -->
   <div class="header-right">
     <div class="hg">
@@ -4366,6 +4369,7 @@ async function bootstrap(){
   if (!purchData.day || typeof purchData.day !== 'object') purchData.day = {};
   if (!purchData.month || typeof purchData.month !== 'object') purchData.month = {};
   if (!purchData.monthMeta || typeof purchData.monthMeta !== 'object') purchData.monthMeta = {};   // v4.82：{ 'YYYY-MM': { prov:true, fetched:'YYYY-MM-DD' } }＝暫定の E
+  setTimeout(() => { try { kwWatchAutoOffNote(kwWatchAutoOff()); } catch (e) {} }, 6000);   // v5.44：同期などで新しいKWデータが入っていたとき
   setTimeout(() => { try { const st = purchProvStale(); if (st.length) toast('購入商品データ（E）が暫定のまま：' + st.map(m => m.replace('-', '/')).join('・') + '　確定を取り直してください', { label: '確かめる', onClick: () => { psMonth = st[0]; psDay = ''; switchView('psales'); } }); } catch (e) {} }, 2500);   // v5.38：押すと商品-売上データのその月へ（上に取り直しの案内が出る）
   setTimeout(() => { try { const a = purchAutoRegister(); if (a.length) toast('購入商品データにある商品マスタに無い商品 ' + a.length + '件を、撤退済み商品に登録しました'); } catch (e) {} }, 0);
   campUrls = await load(STORAGE_CAMPURL, null);
@@ -7662,7 +7666,7 @@ function applyReportAll(){
       // v3.06：同じ日の広告データと比べて、Amazon の保存期間切れの形（費用ほぼ0／1か月分）の日は取り込まない
       const kwSkipped = [];
       _rpt.kw.forEach(k => k.dates.forEach(d => { const c = kwDayCheck(d, k.byDate[d]); if (c.kind === 'bad') { kwSkipped.push(d); return; } adKwData[d] = k.byDate[d]; kwDays.add(d); lastYm = lastYm || d.slice(0, 7); }));
-      if (kwDays.size) { saveAdKwData(); try { kwBidRecord(Array.from(kwDays)); } catch (e) { console.error(e); } }   // v4.12：取り込んだ時点の入札額を記録
+      if (kwDays.size) { saveAdKwData(); try { kwBidRecord(Array.from(kwDays)); } catch (e) { console.error(e); } try { const offs = kwWatchAutoOff(); if (offs.length) setTimeout(() => kwWatchAutoOffNote(offs), 2500); } catch (e) { console.error(e); } }   // v5.44：止まったKWは注視から外す   // v4.12：取り込んだ時点の入札額を記録
       // ③ 月末データ（ファイルごとの月へ）
       if (mePlan) Object.keys(mePlan).sort().forEach(ym => {
         const slot = mePlan[ym];
@@ -8830,9 +8834,9 @@ function renderKwModal(){
     + (lastAgg && lastAgg.bid != null ? '<div class="kwm-bidnow"><span>' + (stopHtml ? '停止前の入札額' : '現在の入札額') + '</span><b>¥' + Math.round(lastAgg.bid).toLocaleString() + '</b><em>' + lastDs.replace(/-/g, '/') + ' 時点</em></div>' : '')
     + '<button type="button" class="kwm-close" id="kwm-close" title="閉じる (Esc)"><svg class="icn"><use href="#i-x"/></svg></button></div>';
   // v4.13：注視中のKWは、上にメモ欄（その場で書ける。打つと少し後に自動で保存）
-  if (bidOk && kwIsWatched(kwm.key)) {
-    const w = kwWatch[kwm.key];
-    h += '<div class="kwm-memo"><span class="kwm-memo-l">📝 メモ' + (w.at ? '<em>' + escapeHtml(String(w.at).replace(/-/g, '/')) + '〜注視</em>' : '') + '</span>'
+  if (bidOk && (kwIsWatched(kwm.key) || (kwWatchOff[kwm.key] && (kwWatchOff[kwm.key].memo || '').trim()))) {   // v5.44：注視を外したKWも、メモがあれば出す（書き直しもできる）
+    const won = kwIsWatched(kwm.key), w = won ? kwWatch[kwm.key] : kwWatchOff[kwm.key];
+    h += '<div class="kwm-memo' + (won ? '' : ' off') + '"><span class="kwm-memo-l">📝 メモ' + (won ? (w.at ? '<em>' + escapeHtml(String(w.at).replace(/-/g, '/')) + '〜注視</em>' : '') : '<em title="' + escapeHtml(w.why ? '止まったので自動で外した：' + w.why : '') + '">' + escapeHtml(String(w.off || '').replace(/-/g, '/')) + ' ' + (w.why ? '停止で' : '') + '注視を外した</em>') + '</span>'
       + '<textarea id="kwm-memo-ta" rows="1" placeholder="例：10/20 入札を¥92→¥56に下げた。1週間後にROASを確認">' + escapeHtml(w.memo || '') + '</textarea><span class="kwm-memo-st" id="kwm-memo-st"></span></div>';
   }
   // v5.11：操作の行（日別／月別・月・期間・指標）はスクロールの外に出して、上に固定（スクロールするのはその下＝.kwm-body だけ）
@@ -8988,7 +8992,7 @@ function renderKwModal(){
     if (ta) {
       const fit = () => { ta.style.height = 'auto'; ta.style.height = Math.min(160, ta.scrollHeight + 2) + 'px'; }; fit();
       let tm = null; const k = kwm.key;
-      const save = () => { const w = kwWatch[k]; if (!w) return; const v = ta.value.trim(); if ((w.memo || '') === v) return; w.memo = v; saveKwWatch(); if (st) { st.textContent = '保存しました'; setTimeout(() => { if (st) st.textContent = ''; }, 1500); } };
+      const save = () => { const w = kwWatch[k] || kwWatchOff[k]; if (!w) return; const v = ta.value.trim(); if ((w.memo || '') === v) return; w.memo = v; if (kwWatch[k]) saveKwWatch(); else saveKwWatchOff(); /* v5.44：外したKWのメモは kwWatchOff へ */ if (st) { st.textContent = '保存しました'; setTimeout(() => { if (st) st.textContent = ''; }, 1500); } };
       ta.addEventListener('input', () => { fit(); if (st) st.textContent = ''; clearTimeout(tm); tm = setTimeout(save, 600); });
       ta.addEventListener('blur', () => { clearTimeout(tm); save(); });
       ta.addEventListener('keydown', e => { if (e.key === 'Escape') { clearTimeout(tm); save(); } });
@@ -13321,7 +13325,7 @@ const kwIsWatched = k => !!(kwWatch && kwWatch[k]);
 // v5.36：注視を外したKWのメモ・基準日を取っておく（kwWatchOff[key] = { memo, base, at:前に注視にした日, off:外した日 }）。もう一度注視にしたら戻す
 let kwWatchOff = {};
 function saveKwWatchOff(){ return persistKey(STORAGE_KWWOFF, kwWatchOff); }
-function kwWatchSet(k, on){
+function kwWatchSet(k, on, why){   // v5.44：why＝自動で外した理由（停止）
   if (!k) return;
   if (on) {
     if (!kwWatch[k]) {
@@ -13331,12 +13335,34 @@ function kwWatchSet(k, on){
     }
   } else {
     const w = kwWatch[k];
-    if (w && ((w.memo || '').trim() || w.base)) { kwWatchOff[k] = { memo: w.memo || '', base: w.base || '', at: w.at || '', off: todayStr() }; saveKwWatchOff(); }   // v5.36
+    if (w && ((w.memo || '').trim() || w.base || why)) { kwWatchOff[k] = { memo: w.memo || '', base: w.base || '', at: w.at || '', off: todayStr() }; if (why) kwWatchOff[k].why = why; saveKwWatchOff(); }   // v5.36・v5.44：止まって自動で外したときは理由も
     delete kwWatch[k];
   }
   saveKwWatch(); kwWatchSync();
 }
 // 画面に出ている注視のチェック・タブの件数をそろえる
+// v5.44：止まったKWは、注視から自動で外す（メモは kwWatchOff に残し、もう一度注視にすると戻る。モーダルでも見られる）
+//   止まった＝ステータスが停止系、または KWデータの最新日に出てこない（ただし、その日の取り込みにキャンペーンごと無いときは取り込み漏れかもしれないので外さない）。
+//   キャンペーンを止めただけ（KW自体は配信中）のときは外さない。戻り値＝外したもの [{ k, why }]
+function kwWatchAutoOff(){
+  const keys = Object.keys(kwWatch || {}).filter(k => k.startsWith('M|')); if (!keys.length) return [];
+  const sm = kwStopMap(null); if (!sm.latest) return [];
+  const campLatest = new Set((adKwData[sm.latest] || []).map(r => r.campaign));
+  const out = [];
+  keys.forEach(k => {
+    const mk = k.slice(2), s = sm.map.get(mk); if (!s) return;
+    const byStatus = s.why.indexOf('ステータス') === 0;
+    if (!byStatus && !campLatest.has(mk.split('|')[0])) return;
+    kwWatchSet(k, false, s.why + (s.since ? '（' + s.since.replace(/-/g, '/') + '〜）' : '')); out.push({ k, why: s.why });
+  });
+  return out;
+}
+function kwWatchAutoOffNote(offs){
+  if (!offs || !offs.length) return;
+  const nm = offs.slice(0, 3).map(o => { const p = o.k.slice(2).split('|'); return '「' + p[2] + '」' + (p[3] ? p[3] : ''); }).join('・') + (offs.length > 3 ? ' ほか' : '');
+  toast('止まったKWを注視から外しました：' + offs.length + '件 ' + nm + '（メモは残しています）');
+  try { kwRefreshWatchViews(); } catch (e) {}
+}
 function kwWatchSync(){
   document.querySelectorAll('input.kww-chk[data-wkey]').forEach(c => { c.checked = kwIsWatched(c.dataset.wkey); const tr = c.closest('tr'); if (tr) tr.classList.toggle('kww-on', c.checked); });
   const el = document.getElementById('tab-kwwatch-count'), n = Object.keys(kwWatch || {}).length;
