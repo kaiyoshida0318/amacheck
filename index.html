@@ -2129,6 +2129,11 @@
   .kwp-seg button.on { background: var(--c); color: #fff; }
   .kwp-date { height: 26px; font-size: 12.5px; border: 1px solid #fdba74; border-radius: 6px; padding: 0 6px; font-family: inherit; color: #c2410c; font-weight: 700; }
   .kwp-til { color: #94a3b8; font-size: 12px; }
+  /* v5.45：KW-全体データの期間（KW-日月別データと同じ部品。幅は選択肢に合わせて自動） */
+  .kwa-tools select.kwa-psel { min-width: 0; width: auto; margin-right: 2px; }
+  .kwa-sub { font-size: 12px; color: var(--text-tertiary); font-weight: 700; margin: 0 2px 0 6px; }
+  .kwa-pgrp .graph-range { display: inline-flex; align-items: center; gap: 4px; margin-left: 4px; }
+  .kwa-pgrp .kw-date { width: 136px; }
   /* v5.34：#kwp-day・#kwp-month の幅は kwSelFit() で選んでいる文字に合わせる（以前は 112px・158px の決め打ちで「最新」が切れた） */
   .kwp-date { width: 136px; }
   @media (max-width: 1440px) { .kwp-l, .kw-pnote { display: none; } }
@@ -2825,7 +2830,7 @@
     <div class="name"><span class="ama">Ama</span><span class="check">check</span></div>
   </div>
   <button class="newtab-btn" id="open-newtab" title="商品マスタ画面を新しいタブで開く"><span class="nt-ico">↗</span> 新しいタブ</button>
-  <span class="version">v5.44</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
+  <span class="version">v5.45</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
   <!-- v4.47：ヘッダーの右は ADcheck v1.1514 の決まりで3つのまとまり（ときどき使う｜毎日の作業｜表示・データ）。塗りつぶしは主役（レポート追加＝ブランドの橙）と警告（赤・光る）だけ -->
   <div class="header-right">
     <div class="hg">
@@ -13482,19 +13487,17 @@ const kwSegHtml = (id, items, cur) => '<div class="graph-seg sm kwa-seg" id="' +
 
 // ---------------- KW-全体データ ----------------
 // 有効な（止まっていない）KW・ASIN ターゲットを全部、広告費の大きい順に。注視候補＝広告費が上位20位以内 かつ ROAS 200%未満
-let kwaPeriod = 'last30', kwaSort = 'cost', kwaDir = 'desc', kwaQ = '', kwaCand = false, kwaStop = false, kwaZero = false, kwaCamp = '', _kwaKeys = [], _kwaQTimer = null;
+let kwaPeriod = 'month', kwaDay = null, kwaMonth = null, kwaFrom = null, kwaTo = null, kwaPrev = 'month', kwaSort = 'cost', kwaDir = 'desc', kwaQ = '', kwaCand = false, kwaStop = false, kwaZero = false, kwaCamp = '', _kwaKeys = [], _kwaQTimer = null;
 const KWA_PERIODS = [['last7', '直近7日'], ['last30', '直近30日'], ['thism', '今月'], ['prevm', '先月']];
 const KWA_CAND_N = 20, KWA_CAND_ROAS = 2;
+// v5.45：期間は KW-日月別データと同じ形（日別のドロップダウン・月別のドロップダウン・期間指定）。kwaPeriod＝'day'｜'month'｜'custom'
 function kwaRange(latest){
   const ds = kwDates(), first = ds[0];
-  let f, t = latest;
-  if (kwaPeriod === 'last7') f = gAddDays(latest, -6);
-  else if (kwaPeriod === 'thism') f = latest.slice(0, 7) + '-01';
-  else if (kwaPeriod === 'prevm') { const ym = gYmAdd(latest.slice(0, 7), -1); f = ym + '-01'; t = ym + '-' + String(daysInMonth(ym)).padStart(2, '0'); }
-  else f = gAddDays(latest, -29);
-  if (f < first) f = first;
-  if (t < f) t = f;
-  return [f, t];
+  if (['day', 'month', 'custom'].indexOf(kwaPeriod) < 0) kwaPeriod = 'month';   // 以前の 直近7日・直近30日・今月・先月 は月別に
+  if (kwaPeriod === 'day') { const d = (kwaDay && adKwData[kwaDay]) ? kwaDay : latest; return [d, d]; }
+  if (kwaPeriod === 'custom' && kwaFrom && kwaTo) { let f = kwaFrom <= kwaTo ? kwaFrom : kwaTo, t2 = kwaFrom <= kwaTo ? kwaTo : kwaFrom; if (f < first) f = first; if (t2 > latest) t2 = latest; if (t2 < f) t2 = f; return [f, t2]; }
+  const ym = (kwaMonth && kwMonthsWithData().indexOf(kwaMonth) > -1) ? kwaMonth : latest.slice(0, 7);
+  return kwMonthRangeOf(ym);
 }
 function renderKwAllView(){
   const body = document.getElementById('kwall-body'); if (!body) return;
@@ -13533,7 +13536,16 @@ function renderKwAllView(){
   const rangeTip = from.replace(/-/g, '/') + '〜' + to.replace(/-/g, '/') + '（' + nDays + '日）';
   const chip = (id, on, label, tip, cls) => '<button type="button" class="kwa-chip' + (cls ? ' ' + cls : '') + (on ? ' on' : '') + '" id="' + id + '" title="' + escapeHtml(tip) + '"><span class="kwa-chk-i">' + (on ? '✓' : '') + '</span>' + label + '</button>';
   let h = '<div class="kwa-tools">'
-    + '<div class="kwa-grp" title="' + escapeHtml(rangeTip) + '"><span class="kwa-lbl">期間</span>' + kwSegHtml('kwa-period', KWA_PERIODS, kwaPeriod) + '</div>'
+    + (() => {   // v5.45：期間（KW-日月別データと同じ：日別・月別・期間指定）
+        const all = ix.ds, dayMode = kwaPeriod === 'day', curDay = from, curYm = from.slice(0, 7);
+        const dayOpts = (() => { let o = '', cur = ''; all.slice().reverse().forEach(d => { const ym = d.slice(0, 7); if (ym !== cur) { if (cur) o += '</optgroup>'; o += '<optgroup label="' + (+ym.slice(0, 4)) + '年' + (+ym.slice(5, 7)) + '月">'; cur = ym; } o += '<option value="' + d + '"' + (dayMode && d === curDay ? ' selected' : '') + '>' + graphPeriodText(d).slice(5) + (d === all[all.length - 1] ? '　最新' : '') + '</option>'; }); return o + (cur ? '</optgroup>' : ''); })();
+        return '<div class="kwa-grp kwa-pgrp" title="' + escapeHtml(rangeTip) + '"><span class="kwa-lbl">期間</span>'
+          + '<span class="kwa-sub">日別</span><select class="graph-select kw-day kwa-psel' + (dayMode ? ' on' : '') + '" id="kwa-day" title="1日を選ぶ">' + (dayMode ? '' : '<option value="" selected>日を選ぶ</option>') + dayOpts + '</select>'
+          + '<span class="kwa-sub">月別</span><select class="graph-select kw-month kwa-psel' + (kwaPeriod === 'month' ? ' on' : '') + '" id="kwa-month" title="年月を選ぶ（途中の月は、データのある日まで）">' + (kwaPeriod === 'month' ? '' : '<option value="" selected>月を選ぶ</option>') + kwMonthsWithData().map(ym => '<option value="' + ym + '"' + (kwaPeriod === 'month' && ym === curYm ? ' selected' : '') + '>' + kwMonthLabel(ym) + '</option>').join('') + '</select>'
+          + kwSegHtml('kwa-range', [['custom', kwaPeriod === 'custom' ? '期間指定 ✕' : '期間指定', kwaPeriod === 'custom' ? '押すと期間指定をやめて、前の表示（日別／月別）に戻ります' : '日付を選んで見る（もう一度押すとやめる）']], kwaPeriod)
+          + (kwaPeriod === 'custom' ? '<span class="graph-range"><input type="date" class="graph-select kw-date" id="kwa-from" value="' + from + '"> ～ <input type="date" class="graph-select kw-date" id="kwa-to" value="' + to + '"></span>' : '')
+          + '</div>';
+      })()
     + '<div class="kwa-grp"><span class="kwa-lbl">ROASの列</span>' + kwXrSegHtml('kwa-xr', kwaXR) + kwXrRangeHtml(kwaXR) + '</div>'   // v5.35
     + '<div class="kwa-grp"><span class="kwa-lbl">キャンペーン</span><select class="graph-select kwa-camp" id="kwa-camp"><option value="">すべて（' + camps.length + '件）</option>'
     + camps.map(c => '<option value="' + escapeHtml(c) + '"' + (c === kwaCamp ? ' selected' : '') + '>' + escapeHtml(c) + ((act && act.set.size && !act.set.has(String(c).trim())) ? '（停止中）' : '') + '</option>').join('') + '</select></div>'   // v4.01
@@ -13550,7 +13562,7 @@ function renderKwAllView(){
   const th = (k, l, cls) => '<th class="sortable' + (cls ? ' ' + cls : '') + (kwaSort === k ? ' sorted' : '') + '" data-k="' + k + '">' + l + (kwaSort === k ? (kwaDir === 'asc' ? ' ▲' : ' ▼') : '') + '</th>';
   const xaOn = kwXrDefs().filter(d => kwaXR[d[0]]);   // v5.35
   h += '<div class="table-wrap kw-wrap kwa-wrap"><table class="kw-table kwa-table"><thead><tr><th class="kw-jh">判定</th><th>商品</th><th>KW／ターゲット</th>'
-    + th('bid', '入札額', 'num') + th('cost', '広告費<span class="kwa-hs">ページ内割合</span>', 'num') + th('sales', '売上', 'num') + th('roas', xaOn.length ? 'ROAS<span class="kwa-hs">' + (KWA_PERIODS.find(p => p[0] === kwaPeriod) || ['', ''])[1] + '</span>' : 'ROAS', 'num') + xaOn.map(d => th(d[1], 'ROAS<span class="kwa-hs">' + d[2] + '</span>', 'num kww-xrh ' + d[5])).join('') + th('acos', 'ACOS', 'num') + th('cvr', 'CVR', 'num')
+    + th('bid', '入札額', 'num') + th('cost', '広告費<span class="kwa-hs">ページ内割合</span>', 'num') + th('sales', '売上', 'num') + th('roas', xaOn.length ? 'ROAS<span class="kwa-hs">' + (kwaPeriod === 'day' ? kwFmtR([from]) : kwaPeriod === 'month' ? (+from.slice(5, 7)) + '月' : kwFmtR([from, to])) + '</span>' : 'ROAS', 'num') + xaOn.map(d => th(d[1], 'ROAS<span class="kwa-hs">' + d[2] + '</span>', 'num kww-xrh ' + d[5])).join('') + th('acos', 'ACOS', 'num') + th('cvr', 'CVR', 'num')
     + th('clicks', 'クリック', 'num') + th('c3', '直近3日<br>クリック', 'num') + th('cpc', 'CPC', 'num') + th('imp', '表示', 'num') + th('ctr', 'CTR', 'num') + '<th class="kwa-wh">注視</th></tr></thead><tbody>';
   list.forEach(x => {
     const t = x.t, on = kwIsWatched(x.e.key), cand = candSet.has(x.e.key);
@@ -13573,7 +13585,12 @@ function renderKwAllView(){
   const wrap = body.querySelector('.kwa-wrap'); if (wrap && keepTop) wrap.scrollTop = keepTop;
 
   const on = (sel, ev, fn) => { const el = body.querySelector(sel); if (el) el.addEventListener(ev, fn); };
-  body.querySelectorAll('#kwa-period button').forEach(b => b.addEventListener('click', () => { kwaPeriod = b.dataset.v; renderKwAllView(); }));
+  // v5.45：期間（KW-日月別データと同じ動き）
+  on('#kwa-day', 'change', e => { const v = e.target.value; if (!v) return; kwaDay = v === ix.latest ? null : v; kwaPeriod = 'day'; renderKwAllView(); });
+  on('#kwa-month', 'change', e => { const v = e.target.value; if (!v) return; kwaMonth = v; kwaPeriod = 'month'; renderKwAllView(); });
+  body.querySelectorAll('#kwa-range button').forEach(b => b.addEventListener('click', () => { if (kwaPeriod === 'custom') kwaPeriod = kwaPrev || 'month'; else { kwaPrev = kwaPeriod; kwaPeriod = 'custom'; if (!kwaFrom) { kwaFrom = from; kwaTo = to; } } renderKwAllView(); }));
+  on('#kwa-from', 'change', e => { kwaFrom = e.target.value; renderKwAllView(); });
+  on('#kwa-to', 'change', e => { kwaTo = e.target.value; renderKwAllView(); });
   on('#kwa-q', 'input', e => {
     clearTimeout(_kwaQTimer); const v = e.target.value;
     _kwaQTimer = setTimeout(() => { kwaQ = v; renderKwAllView(); const i = document.getElementById('kwa-q'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 300);
