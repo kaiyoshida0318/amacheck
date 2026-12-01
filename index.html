@@ -2863,7 +2863,7 @@
     <div class="name"><span class="ama">Ama</span><span class="check">check</span></div>
   </div>
   <button class="newtab-btn" id="open-newtab" title="商品マスタ画面を新しいタブで開く"><span class="nt-ico">↗</span> 新しいタブ</button>
-  <span class="version">v5.51</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
+  <span class="version">v5.53</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
   <!-- v4.47：ヘッダーの右は ADcheck v1.1514 の決まりで3つのまとまり（ときどき使う｜毎日の作業｜表示・データ）。塗りつぶしは主役（レポート追加＝ブランドの橙）と警告（赤・光る）だけ -->
   <div class="header-right">
     <div class="hg">
@@ -17150,7 +17150,7 @@ function xlsxBuild(sheets){
     .concat(sx.map((x, i) => ({ name: 'xl/worksheets/sheet' + (i + 1) + '.xml', text: x }))));
 }
 // 1グループ＝1シート（A4横1枚に収まるよう印刷を縮小）
-const MPL_XW = [18, 20];   // 商品・バリエーションの列の幅
+const MPL_XW = [16.5, 20];   // 商品・バリエーションの列の幅（v5.52：商品を 18→16.5。減らした分は利益率の列へ）
 function mplLines(t, w){ let u = 0; for (const ch of String(t || '')) u += /[\x20-\x7e]/.test(ch) ? 0.9 : 1.65; return Math.max(1, Math.ceil(u / Math.max(1, w - 1))); }   // 9pt で折り返す行の数（目安）
 const MPL_XCOLS = MPL_MCOLS.filter(c => !MPL_SMALL[c[0]]), MPL_XFULLW = 200;   // MPL_XFULLW＝A4横の幅いっぱいになる列の幅の合計（目安）   // v5.51：エクセルは KW〜SEO の個数の列を出さない（印刷で文字が小さくなりすぎるため）
 function mplSheet(D, g){
@@ -17194,7 +17194,7 @@ function mplSheet(D, g){
     if (s.items.length > 1) {
       merges.push('A' + first + ':A' + (first + s.items.length));
       const rn = rows.length + 1, c = blankRow(nCols), SF = { fill: 'F3F4F6' };
-      c[0] = { v: '', s: T }; c[1] = { v: '計', s: Object.assign({}, T, SF, { b: 1 }) }; for (let i = 2; i < 8; i++) c[i] = { v: '', s: Object.assign({}, B, SF) };
+      c[0] = { v: '', s: T }; c[1] = { v: '計', s: Object.assign({}, T, SF, { b: 1, al: 'c' }) };   /* v5.53：真ん中に */ for (let i = 2; i < 8; i++) c[i] = { v: '', s: Object.assign({}, B, SF) };
       D.yms.forEach((ym, k) => MPL_MCOLS.forEach(([key, , f], i) => {
         const col = L(8 + k * NM + i);
         if (D.blank[k]) { c[8 + k * NM + i] = { v: '', s: Object.assign({}, MPL_SMALL[key] ? NS : (key === 'n' ? N : Y), SF) }; return; }
@@ -17207,7 +17207,7 @@ function mplSheet(D, g){
   // 合計
   const rnT = rows.length + 1, cT = blankRow(nCols), TF = { fill: 'DBEAFE', b: 1 }, all = [];
   g.series.forEach(s => s.items.forEach(it => all.push(it)));
-  cT[0] = { v: g.name + ' 合計', s: Object.assign({}, T, TF) }; cT[1] = { v: '', s: Object.assign({}, T, TF) }; merges.push('A' + rnT + ':B' + rnT);
+  cT[0] = { v: g.name + ' 合計', s: Object.assign({}, T, TF, { al: 'c' }) };   /* v5.53：真ん中に */ cT[1] = { v: '', s: Object.assign({}, T, TF) }; merges.push('A' + rnT + ':B' + rnT);
   for (let i = 2; i < 8; i++) cT[i] = { v: '', s: Object.assign({}, B, TF) };
   D.yms.forEach((ym, k) => MPL_MCOLS.forEach(([key, , f], i) => {
     const col = L(8 + k * NM + i);
@@ -17244,7 +17244,7 @@ function mplSheet(D, g){
   const chg = all.filter(it => it.chg);
   if (chg.length) notes.push('黄色の販価＝' + mplYmLabel(D.ymL) + '末と' + mplYmLabel(D.ymR) + '末で販価が違う：' + chg.map(it => (it.info.s + (it.info.v ? ' ' + it.info.v : '')) + ' ¥' + it.priceL.toLocaleString() + '→¥' + it.price.toLocaleString()).join('、'));
   notes.forEach(t => { const rn = rows.length + 1, c = blankRow(nCols); c[0] = { v: t, s: { sz: 8, color: '6B7280' } }; rows.push({ h: 15, cells: c }); merges.push('A' + rn + ':' + L(nCols - 1) + rn); });
-  let cols = MPL_XW.concat([6, 6, 6, 6, 7, 5.5]).concat([].concat(...D.yms.map(() => MPL_MCOLS.map(([key]) => MPL_SMALL[key] ? 4.6 : (key === 'n' ? 5.5 : 9)))));
+  let cols = MPL_XW.concat([6, 6, 6, 6, 7, 7])   /* v5.52：利益率 5.5→7（見出しが2行に折り返していた） */.concat([].concat(...D.yms.map(() => MPL_MCOLS.map(([key]) => MPL_SMALL[key] ? 4.6 : (key === 'n' ? 5.5 : 9)))));
   // v5.51：列を減らした分、全体を大きくする（エクセルの「1ページに収める」は縮めるだけで大きくはしないので、文字・列の幅・行の高さをそろって拡大）
   const Z = Math.min(1.4, MPL_XFULLW / cols.reduce((a, w) => a + w, 0)), zs = v => Math.round(v * Z * 2) / 2;
   if (Z > 1.01) {
