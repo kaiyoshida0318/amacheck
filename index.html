@@ -2863,7 +2863,7 @@
     <div class="name"><span class="ama">Ama</span><span class="check">check</span></div>
   </div>
   <button class="newtab-btn" id="open-newtab" title="商品マスタ画面を新しいタブで開く"><span class="nt-ico">↗</span> 新しいタブ</button>
-  <span class="version">v5.49</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
+  <span class="version">v5.50</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
   <!-- v4.47：ヘッダーの右は ADcheck v1.1514 の決まりで3つのまとまり（ときどき使う｜毎日の作業｜表示・データ）。塗りつぶしは主役（レポート追加＝ブランドの橙）と警告（赤・光る）だけ -->
   <div class="header-right">
     <div class="hg">
@@ -16831,7 +16831,7 @@ function retBuildUnitGrouped(units, months){
 // 広告費は商品-売上データの「売上比で分ける」と同じ計算（psCompute を psCostMode='alloc' で回す）。グループ（耐火バッグ／その他 など）ごとに表とエクセルのシート。
 // グループ・商品（まとめる名前）・バリエーション（表示名）は「グループを編集」で変えられる（mplCfg。STORAGE_MPL に保存）。
 let mplCfg = { groups: ['耐火バッグ', 'その他'], map: {} };   // map[fnsku] = { g: グループ名, s: 商品（まとめる名前）, v: バリエーション }
-let mplMonth = '';   // 右（新しい方）の月。空＝前月（無ければデータのある最新の月）
+let mplMonth = '';   // v5.50：左の月（1・3・5・7・9・11月）。2か月ずつ（1・2月、3・4月…）＝A4 1枚に印刷する組み合わせ。空＝前月の入る組
 let mplShowWd = false;   // 編集画面で撤退済みの商品も出す
 function saveMplCfg(){ return persistKey(STORAGE_MPL, mplCfg); }
 function mplNormCfg(){
@@ -16872,16 +16872,21 @@ function mplSrcLabel(c, ym){
   return '④購入商品データなし（広告費を割り当てられない）';
 }
 function mplMonthsAvail(){ try { return psMonthsList(); } catch (e) { return []; } }
+// v5.50：その月が入る2か月の組の左の月（1・2月→1月、3・4月→3月 …）
+function mplPairLeft(ym){ return (+ym.slice(5, 7)) % 2 === 1 ? ym : mplYmAdd(ym, -1); }
+function mplPairs(){ const ms = mplMonthsAvail(); return Array.from(new Set(ms.map(mplPairLeft))).sort().reverse(); }
 function mplPickMonth(){
-  const ms = mplMonthsAvail();
-  if (mplMonth && ms.indexOf(mplMonth) >= 0) return mplMonth;
-  const prev = mplYmAdd(todayStr().slice(0, 7), -1);
-  return ms.indexOf(prev) >= 0 ? prev : (ms[0] || prev);
+  const ps = mplPairs();
+  if (mplMonth && ps.indexOf(mplMonth) >= 0) return mplMonth;
+  const prev = mplPairLeft(mplYmAdd(todayStr().slice(0, 7), -1));
+  return ps.indexOf(prev) >= 0 ? prev : (ps[0] || prev);
 }
-// 表の中身：groups[{ name, series[{ name, items[] }] }]。item.m[0]＝前々月、m[1]＝前月
-function mplData(ymR){
-  const ymL = mplYmAdd(ymR, -1), yms = [ymL, ymR];
-  const C = yms.map(mplCompute);
+// 表の中身：groups[{ name, series[{ name, items[] }] }]。item.m[0]＝左の月、m[1]＝右の月。blank[k]＝まだデータの無い月（空欄で出す）
+function mplData(ymL){
+  const ymR = mplYmAdd(ymL, 1), yms = [ymL, ymR];
+  const avail = mplMonthsAvail(), blank = yms.map(ym => avail.indexOf(ym) < 0);
+  const C = yms.map((ym, k) => blank[k] ? { rows: [], costTotal: 0, costAssigned: 0, pr: {} } : mplCompute(ym));
+  const ymP = blank[1] ? ymL : ymR;   // 販価を見る月末（右がまだ無ければ左）
   const byA = C.map(c => { const o = {}; (c.rows || []).forEach(r => { o[r.asin] = r; }); return o; });
   const groups = mplCfg.groups.map(name => ({ name, series: [], _s: {} }));
   const gIdx = {}; groups.forEach((g, i) => { gIdx[g.name] = i; });
@@ -16895,17 +16900,17 @@ function mplData(ymR){
       return { n, kw: r.spKwU || 0, sh: r.spShU || 0, au: r.spAuU || 0, sb: r.sbAllU || 0, seo: Math.max(0, n - adU), spC: Math.round(r.spAllC || 0), sbC: Math.round(r.sbAllC || 0) };
     });
     if (!m.some(x => x.n > 0 || x.spC > 0 || x.sbC > 0)) return;
-    const price = priceAt(p, mplLastDay(ymR)), priceL = priceAt(p, mplLastDay(ymL));   // 販価＝その月末の通常の販売価格（セール価格ではない）
+    const price = priceAt(p, mplLastDay(ymP)), priceL = priceAt(p, mplLastDay(ymL));   // 販価＝その月末の通常の販売価格（セール価格ではない）
     const cost = Number(p.cost) || 0, fee = Number(p.sellingFee) || 0, ship = Number(p.fbaFee) || 0;
     const profit = price - cost - fee - ship;
     const info = mplInfo(p), g = groups[gIdx[info.g] != null ? gIdx[info.g] : groups.length - 1];
-    const it = { p, pi, info, price, priceL, cost, fee, ship, profit, rate: price > 0 ? profit / price : null, m, chg: priceL > 0 && price > 0 && priceL !== price };
+    const it = { p, pi, info, price, priceL, cost, fee, ship, profit, rate: price > 0 ? profit / price : null, m, chg: !blank[1] && priceL > 0 && price > 0 && priceL !== price };
     if (it.chg) priceChanged.push(it);
     let s = g._s[info.s]; if (!s) { s = g._s[info.s] = { name: info.s, items: [], pi }; g.series.push(s); }
     s.items.push(it);
   });
   groups.forEach(g => { g.series.sort((a, b) => a.pi - b.pi); g.series.forEach(s => s.items.sort((a, b) => a.pi - b.pi)); delete g._s; });
-  return { ymL, ymR, yms, C, groups, priceChanged, unassigned: C.map(c => Math.max(0, Math.round((c.costTotal || 0) - (c.costAssigned || 0)))), src: C.map((c, k) => mplSrcLabel(c, yms[k])) };
+  return { ymL, ymR, ymP, yms, blank, C, groups, priceChanged, unassigned: C.map(c => Math.max(0, Math.round((c.costTotal || 0) - (c.costAssigned || 0)))), src: C.map((c, k) => blank[k] ? 'まだデータなし（空欄）' : mplSrcLabel(c, yms[k])) };
 }
 function mplSum(items, k, f){ return items.reduce((a, it) => a + f(it, it.m[k]), 0); }
 const MPL_MCOLS = [   // 月ごとの列
@@ -16918,20 +16923,19 @@ const MPL_SMALL = { kw: 1, sh: 1, au: 1, sb: 1, seo: 1 };
 function renderMplView(){
   const body = document.getElementById('mpl-body'); if (!body) return;
   mplNormCfg();
-  const ymR = mplPickMonth(); mplMonth = ymR;
-  const ms = mplMonthsAvail();
+  const ymR = mplPickMonth(); mplMonth = ymR;   // v5.50：ymR という名前のまま、中身は組の左の月
   const D = mplData(ymR);
   const yen = v => (v < 0 ? '−' : '') + Math.abs(Math.round(v)).toLocaleString();
   const num = v => Math.round(v).toLocaleString();
   let h = '<div class="graph-toolbar mpl-tools">'
-    + '<label class="mpl-lbl">前月 <select id="mpl-month" class="graph-select">' + (ms.length ? ms : [ymR]).map(m => '<option value="' + m + '"' + (m === ymR ? ' selected' : '') + '>' + m.replace('-', '/') + '</option>').join('') + '</select></label>'
-    + '<span class="mpl-note">' + D.ymL.replace('-', '/') + ' と ' + D.ymR.replace('-', '/') + ' を並べています（左＝前々月、右＝前月）。広告費は SP・SB とも<b>売上比で分ける</b>（商品-売上データと同じ計算）。暫定</span>'
+    + '<label class="mpl-lbl">月 <select id="mpl-month" class="graph-select" title="2か月ずつ（1・2月、3・4月…）。A4 1枚に印刷する組み合わせ">' + (() => { const ps = mplPairs(); return (ps.length ? ps : [ymR]).map(m => '<option value="' + m + '"' + (m === ymR ? ' selected' : '') + '>' + m.slice(0, 4) + '年' + (+m.slice(5, 7)) + '・' + (+mplYmAdd(m, 1).slice(5, 7)) + '月</option>').join(''); })() + '</select></label>'
+    + '<span class="mpl-note">' + D.ymL.replace('-', '/') + ' と ' + D.ymR.replace('-', '/') + ' を並べています（2か月ずつ' + (D.blank[1] ? '。' + mplYmLabel(D.ymR) + 'はまだデータが無いので空欄' : '') + '）。広告費は SP・SB とも<b>売上比で分ける</b>（商品-売上データと同じ計算）。暫定</span>'
     + '<div class="spacer" style="flex:1"></div>'
     + '<button class="utility" id="mpl-edit"><svg class="icn"><use href="#i-tag"/></svg> グループを編集</button>'
     + '<button class="primary" id="mpl-xlsx"><svg class="icn"><use href="#i-file-spreadsheet"/></svg> エクセルを出力</button>'
     + '</div>';
   h += '<div class="mpl-src">' + D.yms.map((ym, k) => '<span><b>' + mplYmLabel(ym) + '</b>：' + escapeHtml(D.src[k]) + (D.unassigned[k] > 0 ? '・<span class="mpl-warn">どの商品にも割り当てられなかった広告費 ¥' + num(D.unassigned[k]) + '（表には入っていない）</span>' : '') + '</span>').join('') + '</div>';
-  if (D.priceChanged.length) h += '<div class="mpl-src"><span class="mpl-chg">販価</span> ' + mplYmLabel(D.ymL) + '末と' + mplYmLabel(D.ymR) + '末で販価が違う商品（表の販価・利益額は ' + mplYmLabel(D.ymR) + '末。前利益は両月ともこの利益額で計算）：' + D.priceChanged.map(it => escapeHtml(it.info.s + (it.info.v ? ' ' + it.info.v : '')) + ' ¥' + num(it.priceL) + '→¥' + num(it.price)).join('、') + '</div>';
+  if (D.priceChanged.length) h += '<div class="mpl-src"><span class="mpl-chg">販価</span> ' + mplYmLabel(D.ymL) + '末と' + mplYmLabel(D.ymR) + '末で販価が違う商品（表の販価・利益額は ' + mplYmLabel(D.ymP) + '末。前利益は両月ともこの利益額で計算）：' + D.priceChanged.map(it => escapeHtml(it.info.s + (it.info.v ? ' ' + it.info.v : '')) + ' ¥' + num(it.priceL) + '→¥' + num(it.price)).join('、') + '</div>';
   h += '<div class="mpl-scroll">';
   const any = D.groups.some(g => g.series.length);
   if (!any) h += '<div class="mpl-empty">' + escapeHtml(D.ymL.replace('-', '/') + '・' + D.ymR.replace('-', '/')) + ' に出荷も広告費もある商品がありません。</div>';
@@ -16943,6 +16947,7 @@ function renderMplView(){
       + D.yms.map((ym, k) => '<th colspan="' + MPL_MCOLS.length + '" class="mpl-mh' + (k ? ' mpl-m2' : '') + '">' + mplYmLabel(ym) + '</th>').join('') + '</tr><tr>'
       + D.yms.map((ym, k) => MPL_MCOLS.map(([key, l], i) => '<th class="' + (MPL_SMALL[key] ? 'mpl-sm' : '') + (i === 0 ? ' mpl-mfirst' : '') + (key === 'post' ? ' mpl-post' : '') + '">' + l + '</th>').join('')).join('') + '</tr></thead><tbody>';
     const cells = (items, isSum) => D.yms.map((ym, k) => MPL_MCOLS.map(([key, , f], i) => {
+      if (D.blank[k]) return '<td class="num mpl-blank' + (MPL_SMALL[key] ? ' mpl-sm' : '') + (i === 0 ? ' mpl-mfirst' : '') + (key === 'post' ? ' mpl-post' : '') + '"></td>';   // v5.50：まだデータの無い月は空欄
       const v = mplSum(items, k, f);
       const t = (key === 'pre' || key === 'spC' || key === 'sbC' || key === 'post') ? yen(v) : num(v);
       return '<td class="num' + (MPL_SMALL[key] ? ' mpl-sm' : '') + (i === 0 ? ' mpl-mfirst' : '') + (key === 'post' ? ' mpl-post' : '') + (key === 'post' && v < 0 ? ' mpl-neg' : '') + '">' + t + '</td>';
@@ -17155,8 +17160,8 @@ function mplSheet(D, g){
   const T = Object.assign({}, B, { al: 'l', wrap: 1 }), N = Object.assign({}, B, { fmt: '#,##0', fn: NF }), NS = Object.assign({}, N, { color: '6B7280', sz: 8 }), Y = Object.assign({}, B, { fmt: YEN, fn: NF });
   const blankRow = n => Array.from({ length: n }, () => null);
   const title = '【月次】全体収支-amazon（' + D.ymL.slice(0, 4) + '年' + (+D.ymL.slice(5, 7)) + '-' + (D.ymR.slice(0, 4) !== D.ymL.slice(0, 4) ? D.ymR.slice(0, 4) + '年' : '') + (+D.ymR.slice(5, 7)) + '月）　' + g.name;
-  const r1 = blankRow(nCols); r1[0] = { v: title, s: { b: 1, sz: 16 } }; rows.push({ h: 32, cells: r1 }); merges.push('A1:' + L(nCols - 1) + '1');
-  const r2 = blankRow(nCols); r2[0] = { v: '暫定（' + todayStr().replace(/-/g, '/') + ' Amacheck で作成）　広告費は SP・SB とも「売上比で分ける」（商品-売上データと同じ計算）　販価は' + mplYmLabel(D.ymR) + '末の価格　' + D.yms.map((ym, k) => mplYmLabel(ym) + '：' + D.src[k]).join('　'), s: { sz: 8, color: '6B7280' } };
+  const r1 = blankRow(nCols); r1[0] = { v: title, s: { b: 1, sz: 16, al: 'c' } };   /* v5.50：見出しは真ん中に */ rows.push({ h: 32, cells: r1 }); merges.push('A1:' + L(nCols - 1) + '1');
+  const r2 = blankRow(nCols); r2[0] = { v: '暫定（' + todayStr().replace(/-/g, '/') + ' Amacheck で作成）　広告費は SP・SB とも「売上比で分ける」（商品-売上データと同じ計算）　販価は' + mplYmLabel(D.ymP) + '末の価格　' + D.yms.map((ym, k) => mplYmLabel(ym) + '：' + D.src[k]).join('　'), s: { sz: 8, color: '6B7280' } };
   rows.push({ h: 16, cells: r2 }); merges.push('A2:' + L(nCols - 1) + '2');
   const r3 = blankRow(nCols); for (let i = 0; i < 8; i++) r3[i] = { v: ['商品', 'バリエーション', '販価', '原価', '手数料', '送料', '利益額', '利益率'][i], s: HD };
   D.yms.forEach((ym, k) => { const c0 = 8 + k * NM; r3[c0] = { v: mplYmLabel(ym), s: Object.assign({}, HD, { fill: k ? 'DBEAFE' : 'E5E7EB', sz: 10 }) }; for (let i = 1; i < NM; i++) r3[c0 + i] = { v: '', s: HD }; merges.push(L(c0) + '3:' + L(c0 + NM - 1) + '3'); });
@@ -17175,6 +17180,7 @@ function mplSheet(D, g){
       c[6] = { f: 'C' + rn + '-D' + rn + '-E' + rn + '-F' + rn, v: it.profit, s: Y };
       c[7] = { f: 'IF(C' + rn + '>0,G' + rn + '/C' + rn + ',0)', v: it.rate || 0, s: Object.assign({}, B, { fmt: '0%', fn: NF }) };
       D.yms.forEach((ym, k) => {
+        if (D.blank[k]) { MPL_MCOLS.forEach(([key]) => { c[colOf(k, key)] = { v: '', s: MPL_SMALL[key] ? NS : (key === 'n' ? N : Y) }; }); return; }   // v5.50：まだデータの無い月は空欄（枠だけ）
         const x = it.m[k], cc = key => L(colOf(k, key)) + rn;
         c[colOf(k, 'n')] = { v: x.n, s: N }; ['kw', 'sh', 'au', 'sb', 'seo'].forEach(key => { c[colOf(k, key)] = { v: x[key], s: NS }; });
         c[colOf(k, 'pre')] = { f: '$G' + rn + '*' + cc('n'), v: it.profit * x.n, s: Y };
@@ -17189,6 +17195,7 @@ function mplSheet(D, g){
       c[0] = { v: '', s: T }; c[1] = { v: '計', s: Object.assign({}, T, SF, { b: 1 }) }; for (let i = 2; i < 8; i++) c[i] = { v: '', s: Object.assign({}, B, SF) };
       D.yms.forEach((ym, k) => MPL_MCOLS.forEach(([key, , f], i) => {
         const col = L(8 + k * NM + i);
+        if (D.blank[k]) { c[8 + k * NM + i] = { v: '', s: Object.assign({}, MPL_SMALL[key] ? NS : (key === 'n' ? N : Y), SF) }; return; }
         c[8 + k * NM + i] = { f: 'SUM(' + col + first + ':' + col + (first + s.items.length - 1) + ')', v: mplSum(s.items, k, f), s: Object.assign({}, MPL_SMALL[key] ? NS : (key === 'n' ? N : Y), SF, key === 'post' ? { b: 1 } : {}) };
       }));
       rows.push({ h: 17, cells: c });
@@ -17202,6 +17209,7 @@ function mplSheet(D, g){
   for (let i = 2; i < 8; i++) cT[i] = { v: '', s: Object.assign({}, B, TF) };
   D.yms.forEach((ym, k) => MPL_MCOLS.forEach(([key, , f], i) => {
     const col = L(8 + k * NM + i);
+    if (D.blank[k]) { cT[8 + k * NM + i] = { v: '', s: Object.assign({}, MPL_SMALL[key] ? NS : (key === 'n' ? N : Y), TF) }; return; }
     cT[8 + k * NM + i] = { f: itemRows.length ? 'SUM(' + itemRows.map(r => col + r).join(',') + ')' : '0', v: mplSum(all, k, f), s: Object.assign({}, MPL_SMALL[key] ? NS : (key === 'n' ? N : Y), TF) };
   }));
   rows.push({ h: 19, cells: cT });
@@ -17211,7 +17219,7 @@ function mplSheet(D, g){
     const c0 = 8 + k * NM, cPost = L(colOf(k, 'post'));
     cF[c0] = { v: mplYmLabel(ym) + ' 最終利益（後利益の合計）', s: { b: 1, al: 'r', sz: 10 } }; merges.push(L(c0) + rnF + ':' + L(c0 + 6) + rnF);
     const FS = { b: 1, sz: 12, fmt: YEN, bd: 1, fill: 'FEF3C7', fn: NF };
-    cF[c0 + 7] = { f: cPost + rnT, v: mplSum(all, k, MPL_MCOLS[MPL_MCOLS.length - 1][2]), s: FS }; cF[c0 + 8] = { v: '', s: FS }; cF[c0 + 9] = { v: '', s: FS };
+    cF[c0 + 7] = D.blank[k] ? { v: '', s: FS } : { f: cPost + rnT, v: mplSum(all, k, MPL_MCOLS[MPL_MCOLS.length - 1][2]), s: FS }; cF[c0 + 8] = { v: '', s: FS }; cF[c0 + 9] = { v: '', s: FS };
     merges.push(L(c0 + 7) + rnF + ':' + L(c0 + 9) + rnF);
   });
   rows.push({ h: 24, cells: cF });
