@@ -2863,7 +2863,7 @@
     <div class="name"><span class="ama">Ama</span><span class="check">check</span></div>
   </div>
   <button class="newtab-btn" id="open-newtab" title="商品マスタ画面を新しいタブで開く"><span class="nt-ico">↗</span> 新しいタブ</button>
-  <span class="version">v5.50</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
+  <span class="version">v5.51</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
   <!-- v4.47：ヘッダーの右は ADcheck v1.1514 の決まりで3つのまとまり（ときどき使う｜毎日の作業｜表示・データ）。塗りつぶしは主役（レポート追加＝ブランドの橙）と警告（赤・光る）だけ -->
   <div class="header-right">
     <div class="hg">
@@ -17152,7 +17152,9 @@ function xlsxBuild(sheets){
 // 1グループ＝1シート（A4横1枚に収まるよう印刷を縮小）
 const MPL_XW = [18, 20];   // 商品・バリエーションの列の幅
 function mplLines(t, w){ let u = 0; for (const ch of String(t || '')) u += /[\x20-\x7e]/.test(ch) ? 0.9 : 1.65; return Math.max(1, Math.ceil(u / Math.max(1, w - 1))); }   // 9pt で折り返す行の数（目安）
+const MPL_XCOLS = MPL_MCOLS.filter(c => !MPL_SMALL[c[0]]), MPL_XFULLW = 200;   // MPL_XFULLW＝A4横の幅いっぱいになる列の幅の合計（目安）   // v5.51：エクセルは KW〜SEO の個数の列を出さない（印刷で文字が小さくなりすぎるため）
 function mplSheet(D, g){
+  const MPL_MCOLS = MPL_XCOLS;   /* この関数の中だけ、出す列を差し替える */
   const NM = MPL_MCOLS.length, nCols = 8 + NM * 2, rows = [], merges = [];
   const L = xlsxCol, YEN = '#,##0;[Red]-#,##0';
   const B = { bd: 1 }, HD = { bd: 1, b: 1, fill: 'E5E7EB', al: 'c', wrap: 1 }, HDS = { bd: 1, b: 1, fill: 'F3F4F6', al: 'c', color: '6B7280', sz: 8 };
@@ -17161,8 +17163,8 @@ function mplSheet(D, g){
   const blankRow = n => Array.from({ length: n }, () => null);
   const title = '【月次】全体収支-amazon（' + D.ymL.slice(0, 4) + '年' + (+D.ymL.slice(5, 7)) + '-' + (D.ymR.slice(0, 4) !== D.ymL.slice(0, 4) ? D.ymR.slice(0, 4) + '年' : '') + (+D.ymR.slice(5, 7)) + '月）　' + g.name;
   const r1 = blankRow(nCols); r1[0] = { v: title, s: { b: 1, sz: 16, al: 'c' } };   /* v5.50：見出しは真ん中に */ rows.push({ h: 32, cells: r1 }); merges.push('A1:' + L(nCols - 1) + '1');
-  const r2 = blankRow(nCols); r2[0] = { v: '暫定（' + todayStr().replace(/-/g, '/') + ' Amacheck で作成）　広告費は SP・SB とも「売上比で分ける」（商品-売上データと同じ計算）　販価は' + mplYmLabel(D.ymP) + '末の価格　' + D.yms.map((ym, k) => mplYmLabel(ym) + '：' + D.src[k]).join('　'), s: { sz: 8, color: '6B7280' } };
-  rows.push({ h: 16, cells: r2 }); merges.push('A2:' + L(nCols - 1) + '2');
+  const r2 = blankRow(nCols); r2[0] = { v: '暫定（' + todayStr().replace(/-/g, '/') + ' Amacheck で作成）　広告費は SP・SB とも「売上比で分ける」（商品-売上データと同じ計算）　販価は' + mplYmLabel(D.ymP) + '末の価格　' + D.yms.map((ym, k) => mplYmLabel(ym) + '：' + D.src[k]).join('　'), s: { sz: 8, color: '6B7280', wrap: 1 } };
+  rows.push({ h: 26, cells: r2 }); merges.push('A2:' + L(nCols - 1) + '2');
   const r3 = blankRow(nCols); for (let i = 0; i < 8; i++) r3[i] = { v: ['商品', 'バリエーション', '販価', '原価', '手数料', '送料', '利益額', '利益率'][i], s: HD };
   D.yms.forEach((ym, k) => { const c0 = 8 + k * NM; r3[c0] = { v: mplYmLabel(ym), s: Object.assign({}, HD, { fill: k ? 'DBEAFE' : 'E5E7EB', sz: 10 }) }; for (let i = 1; i < NM; i++) r3[c0 + i] = { v: '', s: HD }; merges.push(L(c0) + '3:' + L(c0 + NM - 1) + '3'); });
   rows.push({ h: 18, cells: r3 });
@@ -17182,7 +17184,7 @@ function mplSheet(D, g){
       D.yms.forEach((ym, k) => {
         if (D.blank[k]) { MPL_MCOLS.forEach(([key]) => { c[colOf(k, key)] = { v: '', s: MPL_SMALL[key] ? NS : (key === 'n' ? N : Y) }; }); return; }   // v5.50：まだデータの無い月は空欄（枠だけ）
         const x = it.m[k], cc = key => L(colOf(k, key)) + rn;
-        c[colOf(k, 'n')] = { v: x.n, s: N }; ['kw', 'sh', 'au', 'sb', 'seo'].forEach(key => { c[colOf(k, key)] = { v: x[key], s: NS }; });
+        c[colOf(k, 'n')] = { v: x.n, s: N };
         c[colOf(k, 'pre')] = { f: '$G' + rn + '*' + cc('n'), v: it.profit * x.n, s: Y };
         c[colOf(k, 'spC')] = { v: x.spC, s: Y }; c[colOf(k, 'sbC')] = { v: x.sbC, s: Y };
         c[colOf(k, 'post')] = { f: cc('pre') + '-' + cc('spC') + '-' + cc('sbC'), v: it.profit * x.n - x.spC - x.sbC, s: Object.assign({}, Y, { b: 1 }) };
@@ -17217,12 +17219,13 @@ function mplSheet(D, g){
   const rnF = rows.length + 1, cF = blankRow(nCols);
   D.yms.forEach((ym, k) => {
     const c0 = 8 + k * NM, cPost = L(colOf(k, 'post'));
-    cF[c0] = { v: mplYmLabel(ym) + ' 最終利益（後利益の合計）', s: { b: 1, al: 'r', sz: 10 } }; merges.push(L(c0) + rnF + ':' + L(c0 + 6) + rnF);
+    const vA = c0 + NM - 2, vZ = c0 + NM - 1;   // v5.51：金額は右の2列（SB広告費・後利益の下）、その左に見出し
+    cF[c0] = { v: mplYmLabel(ym) + ' 最終利益\n（後利益の合計）', s: { b: 1, al: 'r', sz: 10, wrap: 1 } }; merges.push(L(c0) + rnF + ':' + L(vA - 1) + rnF);
     const FS = { b: 1, sz: 12, fmt: YEN, bd: 1, fill: 'FEF3C7', fn: NF };
-    cF[c0 + 7] = D.blank[k] ? { v: '', s: FS } : { f: cPost + rnT, v: mplSum(all, k, MPL_MCOLS[MPL_MCOLS.length - 1][2]), s: FS }; cF[c0 + 8] = { v: '', s: FS }; cF[c0 + 9] = { v: '', s: FS };
-    merges.push(L(c0 + 7) + rnF + ':' + L(c0 + 9) + rnF);
+    cF[vA] = D.blank[k] ? { v: '', s: FS } : { f: cPost + rnT, v: mplSum(all, k, MPL_MCOLS[MPL_MCOLS.length - 1][2]), s: FS }; cF[vZ] = { v: '', s: FS };
+    merges.push(L(vA) + rnF + ':' + L(vZ) + rnF);
   });
-  rows.push({ h: 24, cells: cF });
+  rows.push({ h: 30, cells: cF });
   // v5.14：太枠（ユーザーが入れた形に合わせる）：商品のまとまり（計まで）と合計の行を囲む、月の列の左右、見出しの月の部分、最終利益の金額
   const med = (rn, ci, sides) => { const row = rows[rn - 1], c = row && row.cells[ci]; if (!c) return; c.s = Object.assign({}, c.s || {}, { bm: ((c.s && c.s.bm) || '') + sides }); };
   const mS = k => 8 + k * NM, mE = k => 8 + k * NM + NM - 1;
@@ -17234,14 +17237,20 @@ function mplSheet(D, g){
       for (let ci = 0; ci < nCols; ci++) { if (rn === a) med(rn, ci, 'T'); if (rn === z) med(rn, ci, 'B'); }
     }
   });
-  D.yms.forEach((ym, k) => { const c0 = 8 + k * NM; med(rnF, c0 + 7, 'LTB'); med(rnF, c0 + 8, 'TB'); med(rnF, c0 + 9, 'RTB'); });
+  D.yms.forEach((ym, k) => { const c0 = 8 + k * NM; med(rnF, c0 + NM - 2, 'LTB'); med(rnF, c0 + NM - 1, 'RTB'); });
   // 注記
-  const notes = ['前利益＝利益額×個数、後利益＝前利益−SP広告費−SB広告費。KW・商品・オート（SP）と SB は④購入商品データで広告経由に数えた個数、SEO＝個数−広告経由。'];
+  const notes = ['前利益＝利益額×個数、後利益＝前利益−SP広告費−SB広告費。'];
   if (D.unassigned.some(v => v > 0)) notes.push('どの商品にも割り当てられなかった広告費（全グループ共通。この表には入っていない）：' + D.yms.map((ym, k) => mplYmLabel(ym) + ' ¥' + D.unassigned[k].toLocaleString()).join('　'));
   const chg = all.filter(it => it.chg);
   if (chg.length) notes.push('黄色の販価＝' + mplYmLabel(D.ymL) + '末と' + mplYmLabel(D.ymR) + '末で販価が違う：' + chg.map(it => (it.info.s + (it.info.v ? ' ' + it.info.v : '')) + ' ¥' + it.priceL.toLocaleString() + '→¥' + it.price.toLocaleString()).join('、'));
   notes.forEach(t => { const rn = rows.length + 1, c = blankRow(nCols); c[0] = { v: t, s: { sz: 8, color: '6B7280' } }; rows.push({ h: 15, cells: c }); merges.push('A' + rn + ':' + L(nCols - 1) + rn); });
-  const cols = MPL_XW.concat([6, 6, 6, 6, 7, 5.5]).concat([].concat(...D.yms.map(() => MPL_MCOLS.map(([key]) => MPL_SMALL[key] ? 4.6 : (key === 'n' ? 5.5 : 9)))));
+  let cols = MPL_XW.concat([6, 6, 6, 6, 7, 5.5]).concat([].concat(...D.yms.map(() => MPL_MCOLS.map(([key]) => MPL_SMALL[key] ? 4.6 : (key === 'n' ? 5.5 : 9)))));
+  // v5.51：列を減らした分、全体を大きくする（エクセルの「1ページに収める」は縮めるだけで大きくはしないので、文字・列の幅・行の高さをそろって拡大）
+  const Z = Math.min(1.4, MPL_XFULLW / cols.reduce((a, w) => a + w, 0)), zs = v => Math.round(v * Z * 2) / 2;
+  if (Z > 1.01) {
+    cols = cols.map(w => Math.round(w * Z * 10) / 10);
+    rows.forEach(r => { if (r.h) r.h = Math.round(r.h * Z); (r.cells || []).forEach(c => { if (c) c.s = Object.assign({}, c.s || {}, { sz: zs((c.s && c.s.sz) || 9) }); }); });
+  }
   return { name: g.name.slice(0, 31), cols, rows, merges };
 }
 function mplExportXlsx(D){
