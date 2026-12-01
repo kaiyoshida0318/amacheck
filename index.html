@@ -2691,6 +2691,16 @@
   table.rcal .mk-done, .rcal-legend .mk-done { color: #94a3b8; font-size: 11px; font-weight: 600; }
   .rcal-legend { font-size: 11.5px; color: var(--text-tertiary); margin-top: 2px; }
   .rcal-legend .mk-ok { color: #16a34a; font-weight: 700; }
+  /* v5.47：売上が出そろってから取ったデータか */
+  table.fch-cal td.fch-ok, .rcal-legend .fch-ok { color: #16a34a; font-weight: 700; }
+  table.fch-cal td.fch-wait, .rcal-legend .fch-wait { color: #94a3b8; font-weight: 700; }
+  table.fch-cal td.fch-stale { color: #b45309; background: #fef3c7; font-weight: 800; } .rcal-legend .fch-stale { color: #b45309; font-weight: 800; }
+  table.fch-cal td.fch-unk, .rcal-legend .fch-unk { color: #cbd5e1; font-weight: 700; }
+  table.fch-cal td[title] { cursor: help; }
+  .fch-sum { font-size: 13px; line-height: 1.7; padding: 8px 12px; border-radius: 8px; margin-top: 6px; }
+  .fch-sum.ok { background: #f0fdf4; color: #166534; } .fch-sum.stale { background: #fffbeb; color: #92400e; border: 1px solid #fcd34d; font-weight: 700; } .fch-sum.unk { background: #f8fafc; color: #64748b; }
+  .rpt-fch { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; } .rpt-fch .utility { font-size: 12px; } .rpt-fch-n { color: #b45309; font-size: 12.5px; }
+  .fch-ul { margin: 6px 0 0; padding-left: 22px; font-size: 13px; color: #78350f; line-height: 1.8; }
   #report-notice .rpt-notice { display: flex; gap: 10px; align-items: flex-start; background: #fff7ed; border: 1px solid #fdba74; border-radius: 10px; padding: 11px 13px; font-size: 12.5px; color: #9a3412; margin-top: 8px; line-height: 1.6; }
   #report-notice .rpt-notice b { color: #c2410c; }
   #report-notice .rpt-chk { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--text-secondary); margin-top: 6px; cursor: pointer; }
@@ -2831,7 +2841,7 @@
     <div class="name"><span class="ama">Ama</span><span class="check">check</span></div>
   </div>
   <button class="newtab-btn" id="open-newtab" title="商品マスタ画面を新しいタブで開く"><span class="nt-ico">↗</span> 新しいタブ</button>
-  <span class="version">v5.46</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
+  <span class="version">v5.47</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
   <!-- v4.47：ヘッダーの右は ADcheck v1.1514 の決まりで3つのまとまり（ときどき使う｜毎日の作業｜表示・データ）。塗りつぶしは主役（レポート追加＝ブランドの橙）と警告（赤・光る）だけ -->
   <div class="header-right">
     <div class="hg">
@@ -3807,7 +3817,8 @@ const STORAGE_RETURNS = 'amacheck_returns_v1';
 const STORAGE_CAT = 'amacheck_categories_v1';
 const STORAGE_CAMPURL = 'amacheck_campurl_v1';   // v3.14：キャンペーン名 → 広告管理画面のURL
 const STORAGE_KWWATCH = 'amacheck_kwwatch_v1';
-const STORAGE_KWWOFF = 'amacheck_kwwoff_v1';   // v5.36：注視を外したKWのメモ（もう一度注視にしたら戻す）
+const STORAGE_KWWOFF = 'amacheck_kwwoff_v1';
+const STORAGE_FETCHT = 'amacheck_fetcht_v1';   // v5.47：日別データ（①③④）を日ごとに「いつ取ったか」   // v5.36：注視を外したKWのメモ（もう一度注視にしたら戻す）
 const STORAGE_BIDHIST = 'amacheck_bidhist_v1';
 const STORAGE_CAMPPANEL = 'amacheck_camppanel_v1';
 // ============================================
@@ -4157,7 +4168,7 @@ const CAMP_URL_OLD = {
 function saveCampUrls(){ return persistKey(STORAGE_CAMPURL, campUrls); }
 function campUrlOf(name){ const u = campUrls && campUrls[String(name || '').trim()]; return (typeof u === 'string' && /^https:\/\//i.test(u)) ? u : ''; }
 
-const AMACHECK_KEYS = [STORAGE_PRODUCTS, STORAGE_SHIPMENTS, STORAGE_SALES, STORAGE_ADDATA, STORAGE_ADCAMP, STORAGE_ADKW, STORAGE_ADCLOSE, STORAGE_PL, STORAGE_RETURNS, STORAGE_CAT, STORAGE_CAMPAIGNS, STORAGE_CAMPURL, STORAGE_PURCH, STORAGE_CHGLOG, STORAGE_KWWATCH, STORAGE_BIDHIST, STORAGE_CAMPPANEL, STORAGE_CAMPTPL, STORAGE_ANALYZE, STORAGE_MPL, STORAGE_KWWOFF];
+const AMACHECK_KEYS = [STORAGE_PRODUCTS, STORAGE_SHIPMENTS, STORAGE_SALES, STORAGE_ADDATA, STORAGE_ADCAMP, STORAGE_ADKW, STORAGE_ADCLOSE, STORAGE_PL, STORAGE_RETURNS, STORAGE_CAT, STORAGE_CAMPAIGNS, STORAGE_CAMPURL, STORAGE_PURCH, STORAGE_CHGLOG, STORAGE_KWWATCH, STORAGE_BIDHIST, STORAGE_CAMPPANEL, STORAGE_CAMPTPL, STORAGE_ANALYZE, STORAGE_MPL, STORAGE_KWWOFF, STORAGE_FETCHT];
 
 // ==== 永続化: IndexedDB（大容量）優先。使えない時は localStorage(圧縮) にフォールバック ====
 function idbOpen(){
@@ -4215,7 +4226,7 @@ function persistKey(key, obj){
   const r = lzSet(key, obj); scheduleSync(); return r;
 }
 function amacheckStateMap(){
-  return { [STORAGE_PRODUCTS]: products, [STORAGE_SHIPMENTS]: shipments, [STORAGE_SALES]: saleRanges, [STORAGE_ADDATA]: adData, [STORAGE_ADCAMP]: adCampData, [STORAGE_ADKW]: adKwData, [STORAGE_ADCLOSE]: adClose, [STORAGE_PL]: plData, [STORAGE_RETURNS]: returnsData, [STORAGE_CAT]: categories, [STORAGE_CAMPAIGNS]: adCampaigns, [STORAGE_CAMPURL]: campUrls, [STORAGE_PURCH]: purchData, [STORAGE_CHGLOG]: globalChangeLogs, [STORAGE_KWWATCH]: kwWatch, [STORAGE_BIDHIST]: kwBidHist, [STORAGE_CAMPPANEL]: campPanels, [STORAGE_CAMPTPL]: campTpls, [STORAGE_ANALYZE]: analyzeStore, [STORAGE_MPL]: mplCfg, [STORAGE_KWWOFF]: kwWatchOff };
+  return { [STORAGE_PRODUCTS]: products, [STORAGE_SHIPMENTS]: shipments, [STORAGE_SALES]: saleRanges, [STORAGE_ADDATA]: adData, [STORAGE_ADCAMP]: adCampData, [STORAGE_ADKW]: adKwData, [STORAGE_ADCLOSE]: adClose, [STORAGE_PL]: plData, [STORAGE_RETURNS]: returnsData, [STORAGE_CAT]: categories, [STORAGE_CAMPAIGNS]: adCampaigns, [STORAGE_CAMPURL]: campUrls, [STORAGE_PURCH]: purchData, [STORAGE_CHGLOG]: globalChangeLogs, [STORAGE_KWWATCH]: kwWatch, [STORAGE_BIDHIST]: kwBidHist, [STORAGE_CAMPPANEL]: campPanels, [STORAGE_CAMPTPL]: campTpls, [STORAGE_ANALYZE]: analyzeStore, [STORAGE_MPL]: mplCfg, [STORAGE_KWWOFF]: kwWatchOff, [STORAGE_FETCHT]: fetchT };
 }
 
 // ================= GitHub クラウド同期 =================
@@ -4360,6 +4371,9 @@ async function bootstrap(){
   if (!Array.isArray(globalChangeLogs)) globalChangeLogs = [];
   kwWatch = await load(STORAGE_KWWATCH, {});   // v3.91
   kwWatchOff = await load(STORAGE_KWWOFF, {});   // v5.36
+  fetchT = await load(STORAGE_FETCHT, {});   // v5.47
+  if (!fetchT || typeof fetchT !== 'object' || Array.isArray(fetchT)) fetchT = {};
+  ['ad', 'kw', 'pd'].forEach(k => { if (!fetchT[k] || typeof fetchT[k] !== 'object') fetchT[k] = {}; });
   if (!kwWatchOff || typeof kwWatchOff !== 'object' || Array.isArray(kwWatchOff)) kwWatchOff = {};
   kwBidHist = await load(STORAGE_BIDHIST, {});   // v4.12
   campPanels = await load(STORAGE_CAMPPANEL, {});   // v4.23
@@ -4376,7 +4390,8 @@ async function bootstrap(){
   if (!purchData.day || typeof purchData.day !== 'object') purchData.day = {};
   if (!purchData.month || typeof purchData.month !== 'object') purchData.month = {};
   if (!purchData.monthMeta || typeof purchData.monthMeta !== 'object') purchData.monthMeta = {};   // v4.82：{ 'YYYY-MM': { prov:true, fetched:'YYYY-MM-DD' } }＝暫定の E
-  setTimeout(() => { try { kwWatchAutoOffNote(kwWatchAutoOff()); } catch (e) {} }, 6000);   // v5.44：同期などで新しいKWデータが入っていたとき
+  setTimeout(() => { try { kwWatchAutoOffNote(kwWatchAutoOff()); } catch (e) {} }, 6000);
+  setTimeout(() => { try { const st = fetchStaleDays(); if (st.all) toast('売上が出そろう前に取ったままの日があります：' + FETCH_KINDS.filter(([k]) => st[k].length).map(([k, l]) => l.slice(0, 2) + ' ' + st[k].length + '日').join('・'), { label: '確かめる', onClick: () => openFetchCheck() }); } catch (e) {} }, 9500);   // v5.47   // v5.44：同期などで新しいKWデータが入っていたとき
   setTimeout(() => { try { const st = purchProvStale(); if (st.length) toast('購入商品データ（E）が暫定のまま：' + st.map(m => m.replace('-', '/')).join('・') + '　確定を取り直してください', { label: '確かめる', onClick: () => { psMonth = st[0]; psDay = ''; switchView('psales'); } }); } catch (e) {} }, 2500);   // v5.38：押すと商品-売上データのその月へ（上に取り直しの案内が出る）
   setTimeout(() => { try { const a = purchAutoRegister(); if (a.length) toast('購入商品データにある商品マスタに無い商品 ' + a.length + '件を、撤退済み商品に登録しました'); } catch (e) {} }, 0);
   campUrls = await load(STORAGE_CAMPURL, null);
@@ -6959,6 +6974,96 @@ function rptFilesNoteHtml(){
   if ((_rpt.multi || []).length) h += det('ℹ️ 期間が2日以上のファイル ' + _rpt.multi.length + '（今までどおり取り込みます。1日＝1ファイルの運用では出ないはず）', _rpt.multi);
   return h;
 }
+// ============================================
+// v5.47：売上が出そろう前に取ったデータの見分け
+//  広告の売上はクリックした日から最大14日（SB）あとまで増え、レポートに出るまでさらに1〜3日かかる。
+//  そこで、ある日のデータを「その日から FETCH_SETTLE_DAYS（17）日たってから」取っていれば出そろった（確定）とみなす。
+//  fetchT[種類][日付] = 'YYYY-MM-DD HH:MM'（取った日時。ファイル名の _getYYYYMMDD-HHMM、無ければファイルの更新日時）＋ 末尾 '~'＝更新日時から推定
+//  種類：ad＝①広告データ、kw＝③KWデータ、pd＝④購入商品データ（日別）
+// ============================================
+const FETCH_SETTLE_DAYS = 17, FETCH_LOOK_DAYS = 160;   // 見る範囲＝今日から160日前まで（③は Amazon が約5か月分しか残さない）
+const FETCH_KINDS = [['ad', '① 広告データ'], ['kw', '③ KWデータ'], ['pd', '④ 購入商品データ（日別）']];
+let fetchT = { ad: {}, kw: {}, pd: {} };
+function saveFetchT(){ return persistKey(STORAGE_FETCHT, fetchT); }
+function fetchRec(kind, date, M){
+  if (!M || !M.gt || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+  const d = new Date(M.gt), p2 = n => String(n).padStart(2, '0');
+  const v = d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + (M.gtName ? '' : '~');
+  if (!fetchT[kind]) fetchT[kind] = {};
+  fetchT[kind][date] = v;
+}
+function fetchHasData(kind, d){ return kind === 'ad' ? !!adData[d] : kind === 'kw' ? !!adKwData[d] : !!(purchData.day && purchData.day[d]); }
+// その日の状態：'ok'＝出そろってから取った／'wait'＝まだ17日たっていない（毎日の取り込みで出そろう）／'stale'＝出そろう前に取ったまま17日を過ぎた＝取り直す／'unk'＝取った日時が分からない（この仕組みより前に取り込んだ）／''＝データ無し
+function fetchState(kind, d, today){
+  if (!fetchHasData(kind, d)) return '';
+  const settle = gAddDays(d, FETCH_SETTLE_DAYS), v = (fetchT[kind] || {})[d];
+  if (!v) return today < settle ? 'wait' : 'unk';
+  if (v.slice(0, 10) >= settle) return 'ok';
+  return today < settle ? 'wait' : 'stale';
+}
+// 取り直しが必要な日（見る範囲の中）。{ ad:[日付], kw:[], pd:[] , unk:{ad:n,...} }
+function fetchStaleDays(){
+  const today = todayStr(), from = gAddDays(today, -FETCH_LOOK_DAYS), out = { all: 0, unkAll: 0 };
+  FETCH_KINDS.forEach(([k]) => {
+    const src = k === 'ad' ? adData : k === 'kw' ? adKwData : (purchData.day || {});
+    const ds = Object.keys(src || {}).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= from).sort();
+    out[k] = ds.filter(d => fetchState(k, d, today) === 'stale'); out.all += out[k].length;
+    out['u' + k] = ds.filter(d => fetchState(k, d, today) === 'unk'); out.unkAll += out['u' + k].length;
+  });
+  return out;
+}
+// 日付のリストを、続いている日のかたまりに（11/1〜11/5・11/8）
+function fetchRanges(ds){
+  const md = d => (+d.slice(5, 7)) + '/' + (+d.slice(8, 10)); const out = [];
+  ds.slice().sort().forEach(d => { const L = out[out.length - 1]; if (L && gAddDays(L[1], 1) === d) L[1] = d; else out.push([d, d]); });
+  return out.map(([a, b]) => a === b ? md(a) : md(a) + '〜' + md(b));
+}
+function fetchSummaryHtml(st){
+  st = st || fetchStaleDays();
+  if (!st.all) return '<div class="fch-sum ok">✓ 見る範囲（' + FETCH_LOOK_DAYS + '日前まで）の①③④は、売上が出そろってから取ったデータか、まだ出そろう途中（毎日の取り込みで出そろう）のデータです。</div>'
+    + (st.unkAll ? '<div class="fch-sum unk">取った日時が分からない日：' + FETCH_KINDS.filter(([k]) => st['u' + k].length).map(([k, l]) => l.slice(0, 2) + ' ' + st['u' + k].length + '日').join('・') + '（v5.47 より前に取り込んだ日。判定できないので、一度取り直すと確実です）</div>' : '');
+  return '<div class="fch-sum stale">⚠ 売上が出そろう前に取ったまま、' + FETCH_SETTLE_DAYS + '日を過ぎた日があります。日別一括ダウンローダーの範囲取得で取り直し、［＋レポート追加］で入れてください。</div><ul class="fch-ul">'
+    + FETCH_KINDS.filter(([k]) => st[k].length).map(([k, l]) => '<li><b>' + l + '</b>：' + st[k].length + '日（' + fetchRanges(st[k]).join('・') + '）</li>').join('') + '</ul>'
+    + (st.unkAll ? '<div class="fch-sum unk">ほかに、取った日時が分からない日：' + FETCH_KINDS.filter(([k]) => st['u' + k].length).map(([k, l]) => l.slice(0, 2) + ' ' + st['u' + k].length + '日').join('・') + '（v5.47 より前に取り込んだ日。一度取り直すと確実です）</div>' : '');
+}
+// 一覧の画面：月ごとのカレンダー（①③④の行 × 日）
+let _fchMonth = '';
+function openFetchCheck(){
+  let bg = document.getElementById('fetch-check-modal');
+  if (!bg) {
+    bg = document.createElement('div'); bg.id = 'fetch-check-modal'; bg.className = 'mpl-ed-bg';
+    bg.innerHTML = '<div class="mpl-ed-box" style="width:min(1180px,96vw);"><div class="mpl-ed-head"><b>🕒 売上が出そろってから取ったデータか（①③④）</b><span class="spacer" style="flex:1"></span><button type="button" class="mpl-ed-x" title="閉じる">✕</button></div><div class="mpl-ed-body"></div></div>';
+    document.body.appendChild(bg);
+    bg.addEventListener('mousedown', e => { if (e.target === bg) bg.hidden = true; }); bg.querySelector('.mpl-ed-x').addEventListener('click', () => { bg.hidden = true; });
+  }
+  const today = todayStr(), from = gAddDays(today, -FETCH_LOOK_DAYS);
+  const months = []; for (let ym = from.slice(0, 7); ym <= today.slice(0, 7); ym = gYmAdd(ym, 1)) months.push(ym);
+  months.reverse();
+  const st = fetchStaleDays();
+  if (!_fchMonth || months.indexOf(_fchMonth) < 0) { const firstStale = FETCH_KINDS.map(([k]) => st[k][0]).filter(Boolean).sort()[0]; _fchMonth = firstStale ? firstStale.slice(0, 7) : months[0]; }
+  const ym = _fchMonth, nd = daysInMonth(ym);
+  const nSt = m => FETCH_KINDS.reduce((s, [k]) => s + st[k].filter(d => d.slice(0, 7) === m).length, 0);
+  let h = fetchSummaryHtml(st)
+    + '<div class="rcal-mon" style="margin-top:10px;">表示する月 <select id="fch-month">' + months.map(m => '<option value="' + m + '"' + (m === ym ? ' selected' : '') + '>' + m.replace('-', '/') + (nSt(m) ? '（取り直し ' + nSt(m) + '）⚠' : '') + '</option>').join('') + '</select></div>'
+    + '<div class="rcal-wrap"><table class="rcal fch-cal"><thead><tr><th class="lab">種類＼日（' + ym.replace('-', '/') + '）</th>';
+  for (let d = 1; d <= nd; d++) h += '<th>' + d + '</th>';
+  h += '</tr></thead><tbody>';
+  const MK = { ok: ['fch-ok', '✓'], wait: ['fch-wait', '…'], stale: ['fch-stale', '⚠'], unk: ['fch-unk', '?'] };
+  FETCH_KINDS.forEach(([k, l]) => {
+    h += '<tr><td class="lab">' + l + '</td>';
+    for (let d = 1; d <= nd; d++) {
+      const ds = ym + '-' + String(d).padStart(2, '0'), s = fetchState(k, ds, today), v = (fetchT[k] || {})[ds];
+      const tip = s ? ds.replace(/-/g, '/') + '：' + (v ? (v.slice(-1) === '~' ? 'ファイルの日時 ' + v.slice(0, -1) : '取得 ' + v) + '（' + gAddDays(ds, FETCH_SETTLE_DAYS).replace(/-/g, '/') + ' 以降なら確定）' : '取った日時が分からない') + '　' + { ok: '出そろってから取った', wait: 'まだ出そろう途中（毎日の取り込みで出そろう）', stale: '出そろう前に取ったまま → 取り直す', unk: '判定できない' }[s] : '';
+      h += '<td' + (s ? ' class="' + MK[s][0] + '" title="' + escapeHtml(tip) + '"' : '') + '>' + (s ? MK[s][1] : '') + '</td>';
+    }
+    h += '</tr>';
+  });
+  h += '</tbody></table></div>'
+    + '<div class="rcal-legend"><span class="fch-ok">✓</span> 売上が出そろってから取った　<span class="fch-wait">…</span> まだ出そろう途中（その日から' + FETCH_SETTLE_DAYS + '日たつまで。毎日の取り込みで出そろう）　<span class="fch-stale">⚠</span> 出そろう前に取ったまま' + FETCH_SETTLE_DAYS + '日を過ぎた → 取り直す　<span class="fch-unk">?</span> 取った日時が分からない（v5.47 より前に取り込んだ）。マスにマウスを乗せると取った日時が出ます。</div>';
+  bg.querySelector('.mpl-ed-body').innerHTML = h; bg.hidden = false;
+  const ms = document.getElementById('fch-month'); if (ms) ms.addEventListener('change', () => { _fchMonth = ms.value; openFetchCheck(); });
+}
+window.openFetchCheck = openFetchCheck;
 function rptShowResult(res){
   const esc = escapeHtml, md = d => (+d.slice(5, 7)) + '/' + (+d.slice(8, 10)), c = res.counts;
   let h = '<div class="rpt-res-c">選んだファイル <b>' + c.all + '</b>（zip の中も1つずつ）／取り込んだ <b>' + c.ok + '</b>／古い重複として読み飛ばした <b>' + (c.dup + c.same) + '</b>' + (c.err ? '／<b style="color:#dc2626;">読めなかった ' + c.err + '</b>' : '') + '</div>';
@@ -6985,6 +7090,7 @@ function rptShowResult(res){
     const close = () => { bg.hidden = true; };
     bg.addEventListener('mousedown', e => { if (e.target === bg) close(); }); bg.querySelector('.mpl-ed-x').addEventListener('click', close); bg.querySelector('.rpt-res-ok').addEventListener('click', close);
   }
+  { const st = fetchStaleDays(); if (st.all) h += '<div style="margin-top:10px;">' + fetchSummaryHtml(st) + '<button type="button" class="utility" style="margin-top:6px;" onclick="openFetchCheck()">🕒 日ごとに見る</button></div>'; }   // v5.47
   bg.querySelector('.mpl-ed-body').innerHTML = h; bg.hidden = false;
 }
 function rptDedupe(){
@@ -7518,7 +7624,7 @@ function rptRender(){
       pdNote = '🛒 ④購入商品データ（日別・速報）' + ds.length + '日分（' + f(ds[0].key) + (ds.length > 1 ? '〜' + f(ds[ds.length - 1].key) : '') + '）：' + rows + '行・広告売上 ¥' + Math.round(sum).toLocaleString()
         + (empty.length ? '<br><b style="color:#b45309;">⚠️ ' + (empty.length === ds.length ? 'すべての日' : empty.length + '日（' + empty.slice(0, 10).map(x => f(x.key)).join('・') + (empty.length > 10 ? ' ほか' : '') + '）') + 'が 0行です。</b>Amazon にこの期間の購入商品データが残っていない可能性があります（商品-売上データの広告売上は空欄になります）' : '');
     } }
-  if (notesEl) notesEl.innerHTML = rptFilesNoteHtml() + (pdNote ? '<div style="margin-top:6px;">' + pdNote + '</div>' : '') + (_rpt.notes || []).map(t => '<div style="margin-top:6px;">' + t + '</div>').join('');
+  if (notesEl) notesEl.innerHTML = (() => { const st = fetchStaleDays(); return '<div class="rpt-fch"><button type="button" class="utility" onclick="openFetchCheck()" title="①③④を日ごとに、売上が出そろってから取ったデータかどうか見ます">🕒 売上が出そろってから取ったか（①③④）を日ごとに見る</button>' + (st.all ? '<b class="rpt-fch-n">⚠ 取り直す日 ' + st.all + '</b>' : '') + '</div>'; })() + rptFilesNoteHtml() + (pdNote ? '<div style="margin-top:6px;">' + pdNote + '</div>' : '') + (_rpt.notes || []).map(t => '<div style="margin-top:6px;">' + t + '</div>').join('');
   // 月末データの「対象月」を、取り込んだファイルから自動推定して既定にセット（誤って別の月へ入るのを防止）
   // 月が読めないファイル用の「対象月」は自動で決めず、選んでもらう（日別データの月に引っ張られて別の月へ入る事故を防ぐ）
   if (hasMe) {
@@ -7666,13 +7772,14 @@ function applyReportAll(){
       shipDatesAll.forEach(ymd => { const ym = ymd.slice(0, 7), day = String(+ymd.slice(8, 10)); if (shipments[ym]) Object.keys(shipments[ym]).forEach(f => { if (shipments[ym][f]) delete shipments[ym][f][day]; }); });
       _rpt.ship.forEach(s => Object.keys(s.byDate).forEach(ymd => { const ym = ymd.slice(0, 7), day = String(+ymd.slice(8, 10)); lastYm = ym; if (!shipments[ym]) shipments[ym] = {}; Object.keys(s.byDate[ymd]).forEach(fn => { if (!shipments[ym][fn]) shipments[ym][fn] = {}; shipments[ym][fn][day] = s.byDate[ymd][fn]; }); }));
       // ② 広告データ（日別）
-      _rpt.ad.forEach(a => { adData[a.date] = a.agg; setAdCampDay(a.date, a.camps); lastYm = lastYm || a.date.slice(0, 7); });
+      _rpt.ad.forEach(a => { adData[a.date] = a.agg; setAdCampDay(a.date, a.camps); lastYm = lastYm || a.date.slice(0, 7); fetchRec('ad', a.date, a.m); });   // v5.47：取った日時も
       if (_rpt.ad.length) saveAdCampData();
       // ③ KWデータ（日ごとに上書き）
       const kwDays = new Set();
       // v3.06：同じ日の広告データと比べて、Amazon の保存期間切れの形（費用ほぼ0／1か月分）の日は取り込まない
       const kwSkipped = [];
       _rpt.kw.forEach(k => k.dates.forEach(d => { const c = kwDayCheck(d, k.byDate[d]); if (c.kind === 'bad') { kwSkipped.push(d); return; } adKwData[d] = k.byDate[d]; kwDays.add(d); lastYm = lastYm || d.slice(0, 7); }));
+      _rpt.kw.forEach(k => k.dates.forEach(d => { if (kwDays.has(d)) fetchRec('kw', d, k.m); }));   // v5.47
       if (kwDays.size) { saveAdKwData(); try { kwBidRecord(Array.from(kwDays)); } catch (e) { console.error(e); } try { const offs = kwWatchAutoOff(); if (offs.length) setTimeout(() => kwWatchAutoOffNote(offs), 2500); } catch (e) { console.error(e); } }   // v5.44：止まったKWは注視から外す   // v4.12：取り込んだ時点の入札額を記録
       // ③ 月末データ（ファイルごとの月へ）
       if (mePlan) Object.keys(mePlan).sort().forEach(ym => {
@@ -7697,7 +7804,9 @@ function applyReportAll(){
       _rpt.pd.forEach(x => { if (x.kind === 'day') purchData.day[x.key] = x.rows; else { purchData.month[x.key] = x.rows;
         if (!purchData.monthMeta || typeof purchData.monthMeta !== 'object') purchData.monthMeta = {};
         if (x.provAt) purchData.monthMeta[x.key] = { prov: true, fetched: x.provAt }; else delete purchData.monthMeta[x.key]; } });   // v4.82：暫定の E の印
+      _rpt.pd.forEach(x => { if (x.kind === 'day') fetchRec('pd', x.key, x.m); });   // v5.47
       if (_rpt.pd.length) savePurchData();
+      if (_rpt.ad.length || _rpt.kw.length || _rpt.pd.length) saveFetchT();
       const pdAuto = _rpt.pd.length ? purchAutoRegister() : [];
       // 返品データ（月単位で上書き）
       if (_rpt.ret && _rpt.ret.count) { for (const ym in _rpt.ret.agg) { returnsData[ym] = _rpt.ret.agg[ym]; lastYm = lastYm || ym; } saveReturns(); }
@@ -8407,6 +8516,7 @@ function renderAdKwView(){
   h += '<div class="kw-count"><b>' + groups.length + '件</b>　ROAS：<span class="kw-dot hi"></span><span class="kw-r-hi">300%以上 ' + nHi + '</span>　<span class="kw-dot mid"></span><span class="kw-r-mid">200〜299% ' + nMid + '</span>　<span class="kw-dot lo"></span><span class="kw-r-lo">199%以下 ' + nLo + '</span>'
     + (kwGroup === 'kwmatch' ? '<button type="button" class="kwa-chip kw-candchip' + (kwCandOnly ? ' on' : '') + '" id="kw-cand" title="この期間・この条件で、広告費が上位' + KWA_CAND_N + '位以内 かつ ROAS ' + Math.round(KWA_CAND_ROAS * 100) + '%未満のKW（広告費が大きくて効率が悪いもの）。すでに注視に入れているものは除きます"><span class="kwa-chk-i">' + (kwCandOnly ? '✓' : '') + '</span>注視候補だけ<em>' + candSet.size + '</em></button>' : '')   // v5.46
     + '<span class="kw-hint">行をクリックすると、そのワードの日別・月別の推移（グラフ・表）が開きます</span>'
+    + (() => { const today = todayStr(), n = days.filter(d => fetchState('kw', d, today) === 'stale').length; return n ? '<button type="button" class="kwc-warn" id="kw-fetch-open" title="この期間に、売上が出そろう前に取ったままのKWデータの日があります（取り直すと売上・ROASが増えることがあります）。押すと日ごとに見られます">🕒 出そろう前の日 ' + n + '日</button>' : ''; })()   // v5.47
     + (() => { const ck = kwCheckAll(); const n = ck.bad.length + ck.diff.length; return n ? '<button type="button" class="kwc-warn' + (ck.bad.length ? ' bad' : '') + '" id="kw-check-open" title="KWデータと広告データの費用合計を日ごとに比べた結果">⚠ KWデータを確認（' + (ck.bad.length ? '正しくない日 ' + ck.bad.length + '日' : '') + (ck.bad.length && ck.diff.length ? '・' : '') + (ck.diff.length ? '合わない日 ' + ck.diff.length + '日' : '') + '）</button>' : ''; })()   // v3.13：問題のない時はボタンを出さない（取り込み時の点検は残す）
     + '<label class="kw-chk" title="選んだ期間に広告費が0円（クリックが0回）の行と、表示もクリックもなかった（その期間のデータに出てこない）キーワードも一覧に出します。動いていないキーワードを探す時に"><input type="checkbox" id="kw-showzero"' + (kwHideZero ? '' : ' checked') + '> 費用0・動きなしの行も出す</label></div>';
 
@@ -8513,6 +8623,7 @@ function renderAdKwView(){
   on('#kw-check-open', 'click', openKwCheck);
   on('#kw-showzero', 'change', e => { kwHideZero = !e.target.checked; renderAdKwView(); });
   on('#kw-cand', 'click', () => { kwCandOnly = !kwCandOnly; renderAdKwView(); });   // v5.46
+  on('#kw-fetch-open', 'click', () => { _fchMonth = from.slice(0, 7); openFetchCheck(); });   // v5.47
   on('#kw-group-help', 'click', openKwHelp);
   body.querySelectorAll('.kw-qs').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); openShareHelp(); }));
   on('#kw-more', 'click', () => { kwMoreOpen = !kwMoreOpen; renderAdKwView(); });
