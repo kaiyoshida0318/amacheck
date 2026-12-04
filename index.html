@@ -2865,7 +2865,7 @@
     <div class="name"><span class="ama">Ama</span><span class="check">check</span></div>
   </div>
   <button class="newtab-btn" id="open-newtab" title="商品マスタ画面を新しいタブで開く"><span class="nt-ico">↗</span> 新しいタブ</button>
-  <span class="version">v5.62</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
+  <span class="version">v5.63</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
   <!-- v4.47：ヘッダーの右は ADcheck v1.1514 の決まりで3つのまとまり（ときどき使う｜毎日の作業｜表示・データ）。塗りつぶしは主役（レポート追加＝ブランドの橙）と警告（赤・光る）だけ -->
   <div class="header-right">
     <div class="hg">
@@ -4463,6 +4463,7 @@ async function bootstrap(){
   mplCfg = await load(STORAGE_MPL, { groups: ['耐火バッグ', 'その他'], map: {} }); mplNormCfg();   // v5.13
   analyzeStore = await load(STORAGE_ANALYZE, {});   // v4.37：確認メモ
   if (!analyzeStore || typeof analyzeStore !== 'object' || Array.isArray(analyzeStore)) analyzeStore = {};
+  try { const n = analyzeFixPlaces(); if (n) setTimeout(() => { try { toast('運用チェック：確認場所「KW-全体データ」（タブを隠した画面）を「KW-日月別データ」に直しました（' + n + '行）'); } catch (e) {} }, 4000); } catch (e) { console.error(e); }   // v5.63
   if (!campPanels || typeof campPanels !== 'object' || Array.isArray(campPanels)) campPanels = {};
   if (!kwBidHist || typeof kwBidHist !== 'object' || Array.isArray(kwBidHist)) kwBidHist = {};
   if (!kwWatch || typeof kwWatch !== 'object' || Array.isArray(kwWatch)) kwWatch = {};
@@ -14586,6 +14587,19 @@ function campPanelRender(){
 // ============================================
 let analyzeStore = {};
 function saveAnalyzeStore(){ return persistKey(STORAGE_ANALYZE, analyzeStore); }
+// v5.63：もう無い確認場所を、今の画面の名前に直す（KW-全体データは v5.46 でタブを隠し、注視候補は KW-日月別データへ移した）。直した行の数を返す。直したときだけ保存
+var _ANALYZE_PLACE_MOVED = { 'KW-全体データ': 'KW-日月別データ' };
+function analyzeFixPlaces(){
+  let n = 0;
+  const fix = rows => { (Array.isArray(rows) ? rows : []).forEach(r => { if (r && typeof r.place === 'string' && _ANALYZE_PLACE_MOVED[r.place]) { r.place = _ANALYZE_PLACE_MOVED[r.place]; n++; } }); };
+  const L = analyzeStore && analyzeStore.analyzeLists;
+  if (L && Array.isArray(L.lists)) L.lists.forEach(l => fix(l && l.rows));
+  const n1 = n; if (analyzeStore && Array.isArray(analyzeStore.analyzeMemo)) fix(analyzeStore.analyzeMemo);
+  if (!n) return 0;
+  try { if (L) localStorage.setItem('amacheck_analyze_lists', JSON.stringify(L)); if (Array.isArray(analyzeStore.analyzeMemo)) localStorage.setItem('amacheck_analyze_memo', JSON.stringify(analyzeStore.analyzeMemo)); } catch (e) {}
+  try { saveAnalyzeStore(); } catch (e) {}
+  return n1 || n;   // analyzeMemo は1つ目のリストの写しなので、数はリストの分だけ
+}
 var _ANALYZE_OPTS_STATIC=[
  {v:'【基本】全体',b:'【基本】',r:'全体',c:'#2563eb',full:true},
  {v:'商品-売上データ',b:'【基本】',r:'商品-売上データ',c:'#2563eb'},
@@ -14604,7 +14618,6 @@ var _ANALYZE_OPTS_STATIC=[
  {v:'広告キャンペーン',b:'【基礎情報】',r:'広告キャンペーン',c:'#92400e'},
  {v:'撤退済み商品',b:'【基礎情報】',r:'撤退済み商品',c:'#92400e'},
  {v:'【広告調整】全体',b:'【広告調整】',r:'全体',c:'#16a34a',full:true},
- {v:'KW-全体データ',b:'【広告調整】',r:'KW-全体データ',c:'#16a34a'},
  {v:'KW-日月別データ',b:'【広告調整】',r:'KW-日月別データ',c:'#16a34a'},
  {v:'【入札単価対策】全体',b:'【入札単価対策】',r:'全体',c:'#c026d3',full:true},
  {v:'注視分-KW一覧',b:'【入札単価対策】',r:'注視分-KW一覧',c:'#c026d3'},
@@ -14633,6 +14646,7 @@ function _buildAnalyzeOpts(){
         curC=_anHex(getComputedStyle(el).color);
         if(curB) out.push({v:curB+'全体', b:curB, r:'全体', c:curC, full:true});
       } else {
+        if(el.hidden) return;   // v5.63：隠したタブ（KW-全体データ）は確認場所の選択肢に出さない。前は、すぐ前のくくり（【基礎情報】）の仲間として出ていた
         var cl=el.cloneNode(true); var sp=cl.querySelectorAll('span');
         for(var i=0;i<sp.length;i++) sp[i].remove();
         var lbl=(cl.textContent||'').trim();
