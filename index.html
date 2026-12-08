@@ -2865,7 +2865,7 @@
     <div class="name"><span class="ama">Ama</span><span class="check">check</span></div>
   </div>
   <button class="newtab-btn" id="open-newtab" title="商品マスタ画面を新しいタブで開く"><span class="nt-ico">↗</span> 新しいタブ</button>
-  <span class="version">v5.63</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
+  <span class="version">v5.64</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
   <!-- v4.47：ヘッダーの右は ADcheck v1.1514 の決まりで3つのまとまり（ときどき使う｜毎日の作業｜表示・データ）。塗りつぶしは主役（レポート追加＝ブランドの橙）と警告（赤・光る）だけ -->
   <div class="header-right">
     <div class="hg">
@@ -4290,11 +4290,69 @@ async function ghUpload(cfg, payloadObj, sha){
 function setSyncStatus(msg){ const el = document.getElementById('sync-status'); if (el) el.textContent = msg; }
 // v4.89：GitHub に、この端末が最後に取得／アップロードしたあとで別の端末が上げたデータがあれば、自動では上書きしない
 let _syncConflict = false, _syncConflictShown = false;
-function syncConflictMark(on){
-  _syncConflict = on; const b = document.getElementById('open-sync'); if (b) b.classList.toggle('sync-warn', !!on);
-  if (on) { setSyncStatus('⚠️ GitHub に別の端末の新しいデータがあります。上書きしないよう自動アップロードを止めています。先に「取得」してください');
-    if (!_syncConflictShown) { _syncConflictShown = true; toast('⚠️ GitHub に別の端末の新しいデータがあります。自動アップロードを止めました。「☁ 同期」→「取得」で最新にしてください'); } }
+function syncConflictMark(on, why){
+  _syncConflict = on; const b = document.getElementById('open-sync'); if (b) { b.classList.toggle('sync-warn', !!on); b.title = on ? (why || 'GitHub に別の端末の新しいデータがあります') + '（自動では同期できません。押して確かめてください）' : 'GitHub にデータを同期（別のPCと共有）'; }
+  if (on) { const w = why || 'GitHub に別の端末の新しいデータがあります';
+    setSyncStatus('⚠️ ' + w + '。上書きしないよう自動アップロードを止めています。先に「取得」してください');
+    if (!_syncConflictShown) { _syncConflictShown = true; toast('⚠️ ' + w + '。自動では同期できないので止めました', { label: '確かめる', onClick: () => openSyncModal() }); } }
 }
+// ============================================
+// v5.64：同期を、できるかぎり自動で済ませる（☁ 同期が赤くなって手で直す場面を減らす）
+//  ・この端末にまだアップロードしていない変更があるか＝SYNC_DIRTY_KEY（localStorage。保存のたびに印、アップロード・取得が済んだら消す）
+//  ・アップロードしたデータに、上げた端末の印 by（syncDevId。ブラウザごと）を入れる。GitHub の版が覚えている版と違っても、by がこの端末なら
+//    「自分のアップロード（途中でページを閉じた・返事を受け取れなかった）」なので、その版を覚え直して続ける（前はこれで赤くなっていた）
+//  ・開いたとき・タブに戻ったとき（syncAutoCheck）：GitHub に別の端末の新しいデータがあり、この端末に上げていない変更が無ければ、自動で取得して再読み込み。
+//    上げていない変更が残っていて GitHub が同じ版なら、自動でアップロード
+//  ・自動で直せないのは2つだけ（赤くして止める）：両方の端末で変えたとき／取得すると出荷数・広告データなどが減るとき
+// ============================================
+const SYNC_DIRTY_KEY = 'amacheck_sync_dirty', SYNC_DEV_KEY = 'amacheck_device_id', SYNC_NOTE_KEY = 'amacheck_sync_note';
+function syncDevId(){ let v = ''; try { v = localStorage.getItem(SYNC_DEV_KEY) || ''; if (!v) { v = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); localStorage.setItem(SYNC_DEV_KEY, v); } } catch (e) {} return v; }
+function syncDirtyGet(){ try { return localStorage.getItem(SYNC_DIRTY_KEY) || ''; } catch (e) { return ''; } }
+function syncDirtyMark(){ try { localStorage.setItem(SYNC_DIRTY_KEY, Date.now().toString(36) + Math.random().toString(36).slice(2, 6)); } catch (e) {} }
+function syncDirtyClear(mark){ try { if (mark == null || syncDirtyGet() === mark) localStorage.removeItem(SYNC_DIRTY_KEY); } catch (e) {} }   // mark＝アップロードを始めたときの印。その間にまた変えていたら消さない
+// GitHub の中身（obj）が、この端末が上げたものか
+function syncIsOwn(cfg, obj){ return !!(obj && ((obj.by && obj.by === syncDevId()) || (cfg.pendingAt && obj.updatedAt === cfg.pendingAt))); }
+// GitHub の中身でこの端末のデータをまるごと置き換える（取得の前の状態を取っておく）。auto＝確かめずに行う。済んだら true（呼んだ側で再読み込み）
+async function syncApplyRemote(cfg, obj, sha, auto){
+  const remoteAt = obj.updatedAt || 0;
+  if (_idbReady) { let kept = false; try { kept = await idbSet(SYNC_PREV_KEY, { at: Date.now(), remoteAt, data: amacheckStateMap() }); } catch (e) { console.error(e); }
+    if (!kept) { if (auto) return false; if (!confirm('取得の前の状態を取っておけませんでした。\nこのまま取得すると元に戻せません。それでも取得しますか？')) return false; } }
+  else if (auto) return false;   // 元に戻せない端末では、自動では取得しない
+  _syncSha = sha;
+  const keys = AMACHECK_KEYS.filter(k => obj.data[k] !== undefined && obj.data[k] !== null);
+  for (const k of keys) { if (_idbReady) await idbSet(k, obj.data[k]); else lzSet(k, obj.data[k]); }
+  kvBumpAll();   // v4.89：ほかのタブを古い扱いに
+  cfg.lastUpdatedAt = remoteAt; cfg.lastSha = sha; delete cfg.pendingAt; ghSaveCfg(cfg); _syncConflict = false; syncDirtyClear();   // v4.89：取得した時点の GitHub の版
+  return true;
+}
+// 開いたとき・タブに戻ったときの、自動の同期
+let _syncChkAt = 0, _syncChkBusy = false;
+async function syncAutoCheck(why){
+  const cfg = ghCfg();
+  if (!_syncArmed || !ghConfigured(cfg) || cfg.auto === false || _syncBusy || _syncChkBusy || _tabStale.size) return;
+  if (why !== 'boot' && Date.now() - _syncChkAt < 60000) return;
+  _syncChkAt = Date.now(); _syncChkBusy = true;
+  try {
+    let meta; try { meta = await ghMeta(cfg); } catch (e) { return; }
+    const kick = () => { if (syncDirtyGet() && !_syncConflict) { clearTimeout(_syncTimer); _syncTimer = setTimeout(() => syncUpload(false), 1500); } };   // 前に上げそこねた変更を上げる
+    if (!meta.sha || !cfg.lastSha || meta.sha === cfg.lastSha) { if (meta.sha && meta.sha === cfg.lastSha && _syncConflict) syncConflictMark(false); kick(); return; }
+    // GitHub の版が、覚えている版と違う
+    let r; try { r = await ghDownload(cfg); } catch (e) { return; }
+    if (!r || !r.obj || !r.obj.data || _syncBusy || _tabStale.size) return;
+    if (syncIsOwn(cfg, r.obj)) { cfg.lastSha = r.sha; cfg.lastUpdatedAt = Math.max(cfg.lastUpdatedAt || 0, r.obj.updatedAt || 0); delete cfg.pendingAt; ghSaveCfg(cfg); _syncSha = r.sha; syncConflictMark(false); kick(); return; }   // 自分のアップロードだった
+    if (syncDirtyGet()) { syncConflictMark(true, 'GitHub に別の端末の新しいデータがあり、この端末にもアップロードしていない変更があります'); return; }
+    let diff = []; try { diff = syncDiffLines(r.obj.data); } catch (e) { console.error(e); }
+    if (diff.some(l => l.indexOf('⚠') >= 0)) { syncConflictMark(true, 'GitHub に別の端末の新しいデータがありますが、取得すると減るデータがあります'); return; }
+    // 何かの画面を開いている・入力しているあいだは、勝手に再読み込みしない（次にタブへ戻ったときにやり直す）
+    const ae = document.activeElement, typing = ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && why !== 'boot';
+    if (document.querySelector('.modal-bg:not([hidden])') || typing) { _syncChkAt = 0; return; }
+    toast('☁ 別の端末の新しいデータ（' + syncFmtAt(r.obj.updatedAt) + ' に更新）を取得しています…');
+    if (await syncApplyRemote(cfg, r.obj, r.sha, true)) { try { sessionStorage.setItem(SYNC_NOTE_KEY, String(r.obj.updatedAt || 0)); } catch (e) {} location.reload(); }
+    else syncConflictMark(true, 'GitHub に別の端末の新しいデータがあります');
+  } finally { _syncChkBusy = false; }
+}
+function syncBootNote(){ let t = ''; try { t = sessionStorage.getItem(SYNC_NOTE_KEY) || ''; sessionStorage.removeItem(SYNC_NOTE_KEY); } catch (e) {}
+  if (t) setTimeout(() => { try { toast('☁ 別の端末の新しいデータを自動で取得しました（GitHub：' + syncFmtAt(+t) + ' に更新）', { label: '元に戻す…', onClick: () => openSyncModal() }); } catch (e) {} }, 1200); }
 async function syncUpload(manual){
   const cfg = ghCfg();
   if (!ghConfigured(cfg)) { if (manual) toast('先に同期設定（ユーザー名・リポジトリ・PAT）を入力してください'); return; }
@@ -4307,17 +4365,22 @@ async function syncUpload(manual){
     try { sha = (await ghMeta(cfg)).sha; } catch (e) {}
     // v4.89：GitHub の版が、この端末が知っている版と違う＝別の端末が上げた
     let conflict = false;
-    if (sha && cfg.lastSha && sha !== cfg.lastSha) conflict = true;
+    if (sha && cfg.lastSha && sha !== cfg.lastSha) {   // v5.64：自分が上げた版（途中でページを閉じた・返事を受け取れなかった）なら、覚え直して続ける
+      let own = false; try { const d = await ghDownload(cfg); if (d && d.sha === sha && syncIsOwn(cfg, d.obj)) { own = true; cfg.lastSha = sha; cfg.lastUpdatedAt = Math.max(cfg.lastUpdatedAt || 0, (d.obj && d.obj.updatedAt) || 0); delete cfg.pendingAt; ghSaveCfg(cfg); } } catch (e) {}
+      if (!own) conflict = true;
+    }
     else if (sha && !cfg.lastSha) {   // 前の版からの切り替え直後：中身の更新日時で比べる（1回だけ）
       try { const d = await ghDownload(cfg); const rAt = (d.obj && d.obj.updatedAt) || 0; if (rAt > (cfg.lastUpdatedAt || 0) + 1000) conflict = true; } catch (e) {}
     }
     if (conflict) {
-      if (!manual) { syncConflictMark(true); return; }
+      if (!manual) { syncConflictMark(true, 'GitHub に別の端末の新しいデータがあり、この端末にもアップロードしていない変更があります'); return; }
       if (!confirm('GitHub に、別の端末が上げた新しいデータがあります。\nこのままアップロードすると、そのデータはこの端末の内容で上書きされて消えます。\n\n先に「取得」するのがおすすめです。それでもアップロード（上書き）しますか？')) { setSyncStatus('アップロードを取りやめました。先に「取得」してください'); return; }
     }
-    const payload = { app: 'amacheck', version: 1, updatedAt: Date.now(), data: amacheckStateMap() };
+    const payload = { app: 'amacheck', version: 1, updatedAt: Date.now(), by: syncDevId(), data: amacheckStateMap() };   // v5.64：by＝上げた端末
+    const dirtyMark = syncDirtyGet();
+    cfg.pendingAt = payload.updatedAt; ghSaveCfg(cfg);   // v5.64：上げている途中の印（終わる前にページを閉じても、次に自分の版だと分かる）
     _syncSha = await ghUpload(cfg, payload, sha);
-    cfg.lastUpdatedAt = payload.updatedAt; cfg.lastSha = _syncSha; ghSaveCfg(cfg); syncConflictMark(false);   // v4.89：この版を覚える
+    cfg.lastUpdatedAt = payload.updatedAt; cfg.lastSha = _syncSha; delete cfg.pendingAt; ghSaveCfg(cfg); syncConflictMark(false); syncDirtyClear(dirtyMark);   // v4.89：この版を覚える
     setSyncStatus('✅ アップロード完了：' + new Date().toLocaleString());
     if (manual) toast('GitHubにアップロードしました');
   } catch (e) { setSyncStatus('⚠️ ' + e.message); if (manual) alert('アップロードに失敗しました。\n\n' + e.message + '\n\nユーザー名・リポジトリ名・PATの権限（Contents: Read and write）をご確認ください。'); }
@@ -4364,6 +4427,7 @@ async function syncRestorePrev(){
     for (const k of keys) { if (!(await idbSet(k, p.data[k]))) throw new Error('保存できませんでした（' + k + '）'); }
     kvBumpAll();
     await idbSet(SYNC_PREV_KEY, null);   // 戻したら取っておいた分は消す（同じ所へ2度戻さない）
+    syncDirtyMark();   // v5.64：GitHub と違う中身になった＝再読み込みのあと自動でアップロードされる
     alert('取得の前の状態に戻しました。ページを再読み込みします。'); location.reload();
   } catch (e) { alert('戻せませんでした。\n\n' + e.message); }
 }
@@ -4384,18 +4448,12 @@ async function syncDownload(){
       + '\n' + (_idbReady ? '取得の前の状態は取っておくので、「☁ 同期」の「取得の前に戻す」で戻せます。' : '⚠ この端末では取得の前の状態を取っておけません（元に戻せません）。先に「💾 バックアップ」をおすすめします。')
       + '\n\n取得しますか？';
     if (!confirm(msg)) { setSyncStatus('取得を中止しました'); return; }
-    // v5.54：取得の前の状態を取っておく（1つだけ。次に取得すると置き換わる）
-    if (_idbReady) { let kept = false; try { kept = await idbSet(SYNC_PREV_KEY, { at: Date.now(), remoteAt, data: amacheckStateMap() }); } catch (e) { console.error(e); }
-      if (!kept && !confirm('取得の前の状態を取っておけませんでした。\nこのまま取得すると元に戻せません。それでも取得しますか？')) { setSyncStatus('取得を中止しました'); return; } }
-    _syncSha = sha;
-    const keys = AMACHECK_KEYS.filter(k => obj.data[k] !== undefined && obj.data[k] !== null);
-    for (const k of keys) { if (_idbReady) await idbSet(k, obj.data[k]); else lzSet(k, obj.data[k]); }
-    kvBumpAll();   // v4.89：ほかのタブを古い扱いに
-    cfg.lastUpdatedAt = remoteAt; cfg.lastSha = sha; ghSaveCfg(cfg); _syncConflict = false;   // v4.89：取得した時点の GitHub の版
+    // v5.54：取得の前の状態を取っておく（1つだけ。次に取得すると置き換わる）。v5.64：中身は syncApplyRemote
+    if (!(await syncApplyRemote(cfg, obj, sha, false))) { setSyncStatus('取得を中止しました'); return; }
     alert('GitHubから取得しました。ページを再読み込みします。'); location.reload();
   } catch (e) { setSyncStatus('⚠️ ' + e.message); alert('取得に失敗しました。\n\n' + e.message); }
 }
-function scheduleSync(){ if (!_syncArmed) return; const cfg = ghCfg(); if (!ghConfigured(cfg) || !cfg.auto) return; clearTimeout(_syncTimer); _syncTimer = setTimeout(() => syncUpload(false), 6000); }
+function scheduleSync(){ if (!_syncArmed) return; syncDirtyMark(); const cfg = ghCfg(); if (!ghConfigured(cfg) || !cfg.auto) return; clearTimeout(_syncTimer); _syncTimer = setTimeout(() => syncUpload(false), 6000); }
 function openSyncModal(){
   const cfg = ghCfg();
   document.getElementById('sync-owner').value = cfg.owner || 'kaiyoshida0318';
@@ -4484,6 +4542,8 @@ async function bootstrap(){
   if (_adFix.days) setTimeout(() => toast('一時停止などのキャンペーンの広告データを ' + _adFix.days + '日分 合計に追加しました（確定済みの月は、確定を解除して確定し直すと反映されます）'), 800);
   kvRemember();   // v4.89：このタブが読み込んだ時点の保存回数（これより後に別のタブで保存されたら古い扱い）
   _syncArmed = true; // 初回ロード後に自動同期を有効化（起動時の無駄アップロードを防止）
+  syncBootNote(); setTimeout(() => { syncAutoCheck('boot'); }, 2500);   // v5.64：開いたときに GitHub と見比べて、自動で取得／上げそこねた分をアップロード
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) syncAutoCheck('visible'); });
   dailyGapWatch(); setInterval(dailyGapWatch, 1500);   // v3.27：日別データの欠けを見張る
 }
 
