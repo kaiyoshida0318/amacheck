@@ -2922,6 +2922,13 @@ body.cw-on .cw-has-rest { background-image: repeating-linear-gradient(135deg, rg
   #open-colw.is-on { border-color: #2563eb !important; background: #eff6ff !important; color: #1d4ed8 !important; font-weight: 700; }
   body.cw-on table.cw-grid { background-color: #fff; }   /* 幅調整中、右の空きの斜線がセルの下に透けないように（セルの色は変えない） */
   .cw-sum { clear: both; }
+  /* v5.70：一番下の行（幅の数字）が、下の帯の後ろに隠れないように（帯と重なる分だけ上へ。_cwFootFix が --cw-foot-b を入れる） */
+  tfoot.cw-wrow-foot td.cw-wrow-td { bottom: var(--cw-foot-b, 0px); }
+  body.cw-on .cw-wrap > table.cw-grid { margin-bottom: var(--cw-foot-b, 0px); }
+  /* v5.70：幅調整中、画面より長い表は枠を画面の高さに収める（一番下の行＝幅の数字が、いつも画面の下に見えるように。_cwFootFix が入れる） */
+  body.cw-on .cw-wrap[data-cw-fit-h] { max-height: var(--cw-wrap-mh) !important; overflow-y: auto !important; }
+  /* v5.70：チェック・ボタンだけのマスは、幅が1px足りないだけで「…」に置き換わらないように */
+  td.kwa-wc[data-resize-key], td.kww-xc[data-resize-key], td.kw-jc[data-resize-key] { text-overflow: clip; }
 </style>
 </head>
 <body>
@@ -2968,7 +2975,7 @@ body.cw-on .cw-has-rest { background-image: repeating-linear-gradient(135deg, rg
     <div class="name"><span class="ama">Ama</span><span class="check">check</span></div>
   </div>
   <button class="newtab-btn" id="open-newtab" title="商品マスタ画面を新しいタブで開く"><span class="nt-ico">↗</span> 新しいタブ</button>
-  <span class="version">v5.69</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
+  <span class="version">v5.70</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
   <!-- v4.47：ヘッダーの右は ADcheck v1.1514 の決まりで3つのまとまり（ときどき使う｜毎日の作業｜表示・データ）。塗りつぶしは主役（レポート追加＝ブランドの橙）と警告（赤・光る）だけ -->
   <div class="header-right">
     <div class="hg">
@@ -4009,12 +4016,39 @@ body.cw-on .cw-has-rest { background-image: repeating-linear-gradient(135deg, rg
       const host = table.parentElement && table.parentElement.closest('[id]');
       return host ? 'in_' + host.id : null;
     }
-    function headRow(table) { return table ? table.querySelector('thead tr') : null; }
+    /* ★Amacheck v5.70★ 見出しが2段以上の表（table に data-cw-multi="1"）：列ごとの「いちばん下の段の見出し」（葉）を列の順に並べたものを、見出しの行の代わりに使う。
+       列の幅は <colgroup class="cw-cols"> で決める（固定レイアウトは1行目のセルで幅が決まるので、1行目が結合セルだと下の段の見出しの幅が効かないため） */
+    const leafCache = new WeakMap();
+    function leafThs(table) {
+      const rows = Array.from(table.querySelectorAll(':scope > thead > tr')); if (!rows.length) return null;
+      const lastTr = rows[rows.length - 1], n = rows.reduce((a, tr) => a + tr.children.length, 0);
+      const c0 = leafCache.get(table); if (c0 && c0.tr === lastTr && c0.n === n) return c0.out;
+      const grid = [];
+      rows.forEach((tr, r) => { let c = 0; grid[r] = grid[r] || []; Array.from(tr.children).forEach(th => { while (grid[r][c]) c++; const cs = th.colSpan || 1, rs = th.rowSpan || 1; for (let i = 0; i < rs; i++) { grid[r + i] = grid[r + i] || []; for (let j = 0; j < cs; j++) grid[r + i][c + j] = th; } c += cs; }); });
+      const last = grid[rows.length - 1] || []; let out = [];
+      for (let c = 0; c < last.length; c++) { const th = last[c]; if (!th || (th.colSpan || 1) > 1 || out.indexOf(th) >= 0) { out = null; break; } out.push(th); }
+      if (out && !out.length) out = null;
+      leafCache.set(table, { tr: lastTr, n, out });
+      return out;
+    }
+    const isMulti = (table) => !!(table && table.dataset.cwMulti === '1');
+    function headRow(table) { if (!table) return null; if (isMulti(table)) { const l = leafThs(table); return l ? { children: l, multi: true } : null; } return table.querySelector('thead tr'); }
+    function syncCols(table) {
+      if (!isMulti(table) || table.dataset.fixedInit !== '1') return;
+      const hr = headRow(table); if (!hr) return;
+      const ths = Array.from(hr.children).filter(shown);
+      let cg = table.querySelector(':scope > colgroup.cw-cols');
+      if (!cg) { cg = document.createElement('colgroup'); cg.className = 'cw-cols'; table.insertBefore(cg, table.firstChild); }
+      while (cg.children.length < ths.length) { const c = document.createElement('col'); c.className = 'cw-col'; cg.appendChild(c); }
+      while (cg.children.length > ths.length) cg.removeChild(cg.lastChild);
+      ths.forEach((th, i) => { const w = th.style.width || ''; if (cg.children[i].style.width !== w) cg.children[i].style.width = w; });
+    }
     function autoKeys() {
       managed().forEach(table => {
         const rows = table.querySelectorAll('thead tr');
-        if (rows.length !== 1) return;
-        const ths = Array.from(rows[0].children);
+        if (!isMulti(table) && rows.length !== 1) return;
+        const hr = isMulti(table) ? headRow(table) : rows[0]; if (!hr) return;   /* ★Amacheck v5.70★ */
+        const ths = Array.from(hr.children);
         if (!ths.length || ths.some(th => (th.colSpan || 1) > 1 || (th.rowSpan || 1) > 1)) return;
         const tk = tableKey(table); if (!tk) return;
         ths.forEach((th, i) => {
@@ -4089,7 +4123,7 @@ body.cw-on .cw-has-rest { background-image: repeating-linear-gradient(135deg, rg
         Array.from(headRow(table).children).forEach((th, i) => {
           const al = alignOf(th, sg); if (!al) return;
           const sel = 'table[data-cw-sig="' + sg.sig + '"]';
-          css.push(sel + '>thead>tr>th:nth-child(' + (i + 1) + '),' + sel + '>tbody>tr>td:nth-child(' + (i + 1) + '){text-align:' + al + ' !important}');
+          css.push((isMulti(table) ? '' : sel + '>thead>tr>th:nth-child(' + (i + 1) + '),') + sel + '>tbody>tr>td:nth-child(' + (i + 1) + '){text-align:' + al + ' !important}');   /* ★Amacheck v5.70★ 2段以上の見出しは番号で当てられないので本文だけ */
         });
       });
       const txt = Array.from(new Set(css)).join('\n');
@@ -4184,7 +4218,7 @@ body.cw-on .cw-has-rest { background-image: repeating-linear-gradient(135deg, rg
       if (!table.querySelector('tbody tr')) return null;                      // 行がまだ無い
       if (!table.querySelector('tbody tr td:not([colspan])')) return null;     // 「0件」の1セルだけ → 見送り
       if (!rw(table)) return null;                   // 非表示
-      const ths = Array.from(table.querySelectorAll('thead th')); if (!ths.length) return null;
+      const hrM = headRow(table); const ths = hrM ? Array.from(hrM.children) : []; if (!ths.length) return null;   /* ★Amacheck v5.70★ */
       const vis = ths.map(shown);
       const nat = ths.map((th, i) => vis[i] ? Math.ceil(rw(th)) : 0);
       if (nat.some((w, i) => vis[i] && !w)) return null;
@@ -4201,6 +4235,7 @@ body.cw-on .cw-has-rest { background-image: repeating-linear-gradient(135deg, rg
       ths.forEach((th, i) => { if (!th.style.width && vis[i]) th.style.width = nat[i] + 'px'; });
       ths.forEach((th, i) => { if (vis[i]) th.dataset.natW = nat[i]; });
       table.dataset.fixedInit = '1';
+      syncCols(table);   /* ★Amacheck v5.70★ */
     }
     function ensureFixedAll(tables) { batch(() => { tables.map(ensureFixedMeasure).filter(Boolean).forEach(ensureFixedCommit); }); }
     function fitFixed() { batch(() => {   // 自分で決めた列＝数字どおり／まだ触っていない列＝残りを natW の比率で
@@ -4221,6 +4256,7 @@ body.cw-on .cw-has-rest { background-image: repeating-linear-gradient(135deg, rg
         let sum = setSum;
         free.forEach((th, i) => { const w = Math.max(opt.minPx, Math.floor(nat[i] * scale)); th.style.width = w + 'px'; th.style.minWidth = ''; th.style.maxWidth = ''; sum += w; });
         t.style.width = Math.ceil(sum) + 'px';
+        syncCols(t);   /* ★Amacheck v5.70★ */
       });
     }); }
     function apply() { batch(applyInner); }
@@ -4241,7 +4277,7 @@ body.cw-on .cw-has-rest { background-image: repeating-linear-gradient(135deg, rg
       fitFixed();
       try { applyAligns(); } catch (e) {}
     }
-    function applyW(th, w) { th.style.width = w + 'px'; th.style.minWidth = w + 'px'; th.style.maxWidth = w + 'px'; }
+    function applyW(th, w) { th.style.width = w + 'px'; th.style.minWidth = w + 'px'; th.style.maxWidth = w + 'px'; const tb = th.closest('table'); if (isMulti(tb)) syncCols(tb); }   /* ★Amacheck v5.70★ */
     function visibleSum(table) {
       return Array.from(headRow(table).children).filter(shown).reduce((a, th) => a + (parseFloat(th.style.width) || rw(th) || 0), 0);
     }
@@ -4260,7 +4296,7 @@ body.cw-on .cw-has-rest { background-image: repeating-linear-gradient(135deg, rg
       const table = owner.closest('table'); const wrap = table && table.closest(opt.wrapSelector);
       if (!table || !wrap) return none;
       const avail = wrap.clientWidth - 2; if (!(avail > 0)) return none;
-      const ths = $$('thead th', table); if (ths.length < 2) return none;
+      const hrW = headRow(table); const ths = hrW ? Array.from(hrW.children) : []; if (ths.length < 2) return none;   /* ★Amacheck v5.70★ 見出しの行（2段以上なら葉） */
       const others = ths.filter(t => t !== owner);
       const cur = new Map(); let total = 0;
       others.forEach(t => { const w = rw(t); cur.set(t, w); total += w; });
@@ -4349,7 +4385,7 @@ body.cw-on .cw-has-rest { background-image: repeating-linear-gradient(135deg, rg
     });
 
     // ---------------------------------------------------------------- 一番下の行と帯（§6-3・§6-4）
-    function wrowTables() { return managed().filter(t => t.querySelectorAll('thead tr').length === 1 && t.querySelector('thead th[data-resize-key]') && visible(t)); }
+    function wrowTables() { return managed().filter(t => (isMulti(t) ? !!headRow(t) : t.querySelectorAll('thead tr').length === 1) && t.querySelector('thead th[data-resize-key]') && visible(t)); }
     function wrowRemoveAll() {
       $$('tfoot.cw-wrow-foot').forEach(f => f.remove());
       $$('.cw-sum').forEach(f => f.remove());
@@ -4528,6 +4564,7 @@ body.cw-on .cw-has-rest { background-image: repeating-linear-gradient(135deg, rg
     return {
       /** 表を描き直したあと毎回呼ぶ（つまみ・保存幅・モード中の一番下の行） */
       refresh() { batch(() => { installHandles(); apply(); if (on) { wrowSyncAll(); fitFixed(); wrowRefresh(); } }); },
+      leafThs,   /* ★Amacheck v5.70★ */
       setMode, cancel, isOn: () => on, openMenu, closeMenu,
       isMenuOpen: () => !!(menu && !menu.hidden),   /* ★ADcheck★ */
       getPrefs: () => prefs,
@@ -5163,12 +5200,17 @@ function _cwTouchedTk(){
 function _cwEligible(tb){
   if (tb.dataset.cwOff) return false;
   if (tb.matches('table.master, table.mpl-table, table.rcal')) return false;
-  const rows = tb.querySelectorAll(':scope > thead > tr'); if (rows.length !== 1) return false;
+  if (tb.parentElement && tb.parentElement.closest('table')) return false;   /* 表の中の表は対象外 */
+  const rows = tb.querySelectorAll(':scope > thead > tr');
+  if (_cwIsMulti(tb)) { const l = _cw ? _cw.leafThs(tb) : null; return !!(l && l.length >= 2); }   /* v5.70：見出しが2段以上でも対象にする表 */
+  if (rows.length !== 1) return false;
   const ths = Array.from(rows[0].children); if (ths.length < 2) return false;
   if (ths.some(th => (th.colSpan || 1) > 1 || (th.rowSpan || 1) > 1)) return false;
-  if (tb.parentElement && tb.parentElement.closest('table')) return false;   /* 表の中の表は対象外 */
   return true;
 }
+/* v5.70：見出しが2段以上でも幅を変えられるようにした表（KW-日月別データ：上の段＝期間の帯、下の段＝列の見出し）。ほかの表を足すときはここに */
+const _CW_MULTI_SEL = '#adkw-view table.kw-table';
+function _cwIsMulti(tb){ return tb.matches(_CW_MULTI_SEL) && tb.querySelectorAll(':scope > thead > tr').length > 1; }
 function _cwScrollWrap(tb, panel){
   let el = tb.parentElement;
   while (el && el !== panel && el !== document.body) { const cs = getComputedStyle(el); if (/(auto|scroll)/.test(cs.overflowX)) return el; el = el.parentElement; }
@@ -5195,10 +5237,13 @@ function _cwMark(force){
   todo.forEach(([tb, tk, w, on]) => {
     if (tb.dataset.cwTable !== tk) tb.dataset.cwTable = tk;
     if (!on) return;
+    const multi = _cwIsMulti(tb); if (multi) tb.dataset.cwMulti = '1'; else if (tb.dataset.cwMulti) delete tb.dataset.cwMulti;
     tb.classList.add('cw-grid');
     if (w && !w.classList.contains('cw-wrap')) w.classList.add('cw-wrap');
-    const hr = tb.querySelector(':scope > thead > tr');   /* 並べ替えのキー（data-k）がある見出しは、それを列キーに */
-    if (hr) Array.from(hr.children).forEach(th => { if (!th.dataset.resizeKey && th.dataset.k) th.dataset.resizeKey = 'auto_' + tk + '__' + th.dataset.k; });
+    /* 並べ替えのキー（data-k）がある見出しは、それを列キーに。同じ data-k が2つあるとき（KW-日月別データの 判定 と ROAS）は2つ目に _2 */
+    const hs = multi ? (_cw.leafThs(tb) || []) : Array.from((tb.querySelector(':scope > thead > tr') || { children: [] }).children);
+    const seen = {};
+    hs.forEach(th => { if (!th.dataset.k) return; const n = (seen[th.dataset.k] = (seen[th.dataset.k] || 0) + 1); if (!th.dataset.resizeKey) th.dataset.resizeKey = 'auto_' + tk + '__' + th.dataset.k + (n > 1 ? '_' + n : ''); });
   });
 }
 /* 幅調整中だけ：つまみの位置の基準にするため、位置の決まっていない見出し・セルを relative に（sticky の見出し・セルはそのまま） */
@@ -5227,16 +5272,42 @@ function _cwUnmark(){
       tb.classList.remove('cw-grid'); tb.style.tableLayout = ''; tb.style.width = '';
       delete tb.dataset.fixedInit; delete tb.dataset.cwFit; delete tb.dataset.cwNarrow;
       tb.querySelectorAll('.cw-handle').forEach(h => h.remove());
+      tb.querySelectorAll(':scope > colgroup.cw-cols').forEach(c => c.remove()); delete tb.dataset.cwMulti;   /* v5.70 */
       tb.querySelectorAll('[data-resize-key]').forEach(c => { if (c.tagName === 'TH') { c.style.width = ''; c.style.minWidth = ''; c.style.maxWidth = ''; delete c.dataset.natW; } delete c.dataset.resizeKey; });
     });
   } catch (e) { console.warn('[Amacheck] 列幅', e); }
   setTimeout(() => { _cwBusy = false; }, 0);
 }
+/* v5.70：幅調整中、下の帯（.cw-sum。画面の下に貼り付く）が表の枠の下の端に重なるとき、重なる分だけ一番下の行を上へ */
+let _cwFootRaf = 0;
+function _cwFootFix(){
+  const on = !!(_cw && _cw.isOn());
+  document.querySelectorAll('.cw-wrap').forEach(w => {
+    let v = '', mh = '';
+    if (on) { const bar = w.nextElementSibling; if (bar && bar.classList.contains('cw-sum')) { const z = parseFloat(document.querySelector('.container').style.zoom) || 1;
+      /* 画面より長い表：枠を「画面の下 − 帯」までの高さに（枠の中でスクロール） */
+      const availPx = window.innerHeight - Math.max(0, w.getBoundingClientRect().top) - bar.getBoundingClientRect().height - 12;
+      if (availPx / z >= 220 && (w.hasAttribute('data-cw-fit-h') || w.scrollHeight * z > availPx + 1)) mh = Math.floor(availPx / z) + 'px';
+      if (w.style.getPropertyValue('--cw-wrap-mh') !== mh) { if (mh) { w.style.setProperty('--cw-wrap-mh', mh); w.setAttribute('data-cw-fit-h', '1'); } else { w.style.removeProperty('--cw-wrap-mh'); w.removeAttribute('data-cw-fit-h'); } }
+      const wr = w.getBoundingClientRect(), br = bar.getBoundingClientRect(); const ov = Math.max(0, Math.round((Math.min(wr.bottom, window.innerHeight) - br.top) / z)); if (ov > 0) v = ov + 'px'; } }
+    if (!mh && w.hasAttribute('data-cw-fit-h')) { w.style.removeProperty('--cw-wrap-mh'); w.removeAttribute('data-cw-fit-h'); }
+    if (w.style.getPropertyValue('--cw-foot-b') !== v) { if (v) w.style.setProperty('--cw-foot-b', v); else w.style.removeProperty('--cw-foot-b'); }
+  });
+}
+/* v5.70：幅調整を始めたとき、表の下の端（一番下の行＝幅の数字）が画面の下に隠れていたら、見える所までページを送る */
+function _cwScrollIn(){
+  if (!_cw || !_cw.isOn()) return;
+  const w = document.querySelector('.cw-panel .cw-wrap'), bar = w && w.nextElementSibling; if (!w || !bar || !bar.classList.contains('cw-sum')) return;
+  const wr = w.getBoundingClientRect(), over = wr.bottom - (window.innerHeight - bar.getBoundingClientRect().height - 8);
+  if (over > 4) { const dy = Math.min(over, Math.max(0, wr.top - 8)); if (dy > 4) window.scrollBy(0, dy); }
+  _cwFootFix(); setTimeout(_cwFootFix, 300);
+}
+function _cwFootReq(){ if (_cwFootRaf) return; _cwFootRaf = requestAnimationFrame(() => { _cwFootRaf = 0; try { _cwFootFix(); } catch (e) {} }); }
 function _cwRefresh(){
   if (!_cw || _cwBusy) return;
   if (document.body.classList.contains('cw-dragging')) { _cwReq(250); return; }   /* ドラッグ中に描き直されたら、終わってから付け直す */
   _cwBusy = true;
-  try { _cwMark(false); _cw.refresh(); _cwPosFix(); } catch (e) { console.warn('[Amacheck] 列幅', e); }
+  try { _cwMark(false); _cw.refresh(); _cwPosFix(); _cwFootReq(); } catch (e) { console.warn('[Amacheck] 列幅', e); }
   setTimeout(() => { _cwBusy = false; }, 0);
 }
 function _cwReq(ms){ clearTimeout(_cwRefT); _cwRefT = setTimeout(_cwRefresh, ms || 60); }
@@ -5264,6 +5335,7 @@ function _cwInit(){
     onMode: (on) => {
       if (on) { try { _cwLsSnap = localStorage.getItem(_CW_LS); } catch (e) { _cwLsSnap = undefined; } }
       else { _cwPosUnfix(); setTimeout(_cwUnmark, 0); }
+      setTimeout(_cwFootFix, 0); setTimeout(on ? _cwScrollIn : _cwFootFix, 200);   /* v5.70 */
     },
     /* キャンセル：幅を戻すときの保存で「このPCの方が新しい」にならないよう、localStorage も始めた時点に戻す */
     onCancel: () => { if (_cwLsSnap !== undefined) { try { if (_cwLsSnap == null) localStorage.removeItem(_CW_LS); else localStorage.setItem(_CW_LS, _cwLsSnap); } catch (e) {} } },
@@ -5271,11 +5343,13 @@ function _cwInit(){
   });
   btn.addEventListener('click', e => { e.stopPropagation(); _cwOpenMenu(); });
   document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.cw-menu [data-cw="toggle"]')) setTimeout(_cwPosFix, 0); }, true);
+  window.addEventListener('scroll', () => { if (_cw && _cw.isOn()) _cwFootReq(); }, true);   /* v5.70 */
+  window.addEventListener('resize', () => { if (_cw && _cw.isOn()) setTimeout(_cwFootReq, 200); });
   const mo = new MutationObserver(recs => {
     if (_cwBusy) return;
     for (const r of recs) {
       const t = r.target;
-      if (t && t.nodeType === 1 && t.closest && t.closest('tfoot.cw-wrow-foot, .cw-sum, .cw-menu')) continue;
+      if (t && t.nodeType === 1 && t.closest && t.closest('tfoot.cw-wrow-foot, .cw-sum, .cw-menu, colgroup.cw-cols')) continue;
       const nodes = Array.from(r.addedNodes).concat(Array.from(r.removedNodes)).filter(n => n.nodeType === 1);
       if (!nodes.length || nodes.every(_cwOwnNode)) continue;
       if (nodes.every(n => n.classList && (n.classList.contains('toast') || n.id === 'kww-memo-tip'))) continue;   /* お知らせ・吹き出しでは付け直さない */
