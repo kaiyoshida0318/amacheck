@@ -1779,7 +1779,7 @@
   #kww-month.dim { opacity: 0.5; }
   .kwa-tools .graph-select.kwa-camp#kww-month { min-width: 0; width: auto; padding: 0 30px 0 12px; }   /* v5.22：月のドロップダウンは中身（一番長い月の名前）にぴったりの幅 */
   .kwa-sep { width: 1px; align-self: stretch; background: var(--border); }
-  .kwa-flex { flex: 1 1 0; min-width: 0; }
+  .kwa-flex { flex: 1 1 0; min-width: 0; } .kww-of { font-weight: 400; color: var(--text-tertiary); margin-left: 2px; }
   .kwa-tools .graph-seg.sm button { padding: 6px 12px; font-size: 13.5px; }
   .kwa-chip { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px; background: #fff; color: var(--text-secondary); font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; white-space: nowrap; }
   .kwa-chip:hover { border-color: #a78bfa; color: var(--black); }
@@ -2865,7 +2865,7 @@
     <div class="name"><span class="ama">Ama</span><span class="check">check</span></div>
   </div>
   <button class="newtab-btn" id="open-newtab" title="商品マスタ画面を新しいタブで開く"><span class="nt-ico">↗</span> 新しいタブ</button>
-  <span class="version">v5.65</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
+  <span class="version">v5.66</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
   <!-- v4.47：ヘッダーの右は ADcheck v1.1514 の決まりで3つのまとまり（ときどき使う｜毎日の作業｜表示・データ）。塗りつぶしは主役（レポート追加＝ブランドの橙）と警告（赤・光る）だけ -->
   <div class="header-right">
     <div class="hg">
@@ -12507,6 +12507,7 @@ function campRenameData(oldN, newN){
   if (campUrls && campUrls[oldN] != null) { if (campUrls[newN] == null) campUrls[newN] = campUrls[oldN]; delete campUrls[oldN]; uCh = true; }
   if (campPanels && campPanels[oldN] != null) { if (campPanels[newN] == null) campPanels[newN] = campPanels[oldN]; delete campPanels[oldN]; pCh = true; }
   try { if (kwCamp === oldN) kwCamp = newN; } catch (e) {}
+  try { if (kwwCamp === oldN) kwwCamp = newN; } catch (e) {}
   try { if (kwaCamp === oldN) kwaCamp = newN; } catch (e) {}
   try { if (kwmmCamp === oldN) kwmmCamp = newN; } catch (e) {}
   if (n) { saveAdKwData(); savePurchData(); saveAdCampData(); }
@@ -13973,6 +13974,7 @@ function kwwProdName(x){ return x.ps.length ? (x.ps[0].name || x.ps[0].asin || '
 
 // ---------------- 注視分-KW一覧 ----------------
 // v4.02：入札額＝最新、ほか＝選んだ月の合計（途中の月はデータの最新日まで）。並びは列の見出しを押して（初期＝注視チェック日の古い順）
+let kwwCamp = '';   // v5.66：注視分-KW一覧のキャンペーン（空＝すべて）
 let kwwSortKey = 'memo', kwwSortDir = 'asc', kwwMonth = '', kwwXR = { last30: false, settled30: false };   // v5.25：kwwXR＝ROAS の右に足す列（直近30日ROAS・確定30日ROAS。片方・両方・なし）。数字は月のまま（v5.24 の kwwMode は廃止）   // v5.12：最初はメモの先頭の日付の古い順（以前は注視チェック日の古い順）
 // v5.12：メモの先頭に書いた日付を数（yyyymmdd）にする。読めないときは null（並べると一番下）
 //   1109・11/09・11/9・11-09・11月9日・2026/11/09・2026-11-09・20261109（先頭の【（[ や空白は飛ばす。「1109-1108に…」は最初の 1109＝11/9）
@@ -14000,11 +14002,11 @@ function kwwCsvRows(){
   const num = (f, v) => v == null ? '' : f === 'roas' ? String(Math.round(v * 100)) : f === 'pct' ? (Math.round(v * 10) / 10).toFixed(1) : f === 'yen' ? String(Math.round(v)) : String(v);
   const head = ['商品', '広告タイプ', 'KW／ターゲット', 'マッチ', 'キャンペーン', '広告グループ', '状態', '入札額（最新）', '注視チェック日']
     .concat(KWW_COLS.map(([k, l, f]) => k === 'roas' ? ['ROAS(%)'].concat(C.xOn.map(d => d[2] + 'ROAS(%)')) : [l + (f === 'pct' ? '(%)' : '')]).reduce((a, b) => a.concat(b), []), ['メモ']);
-  const rows = [['注視分-KW一覧', mon + '月の合計（入札額は最新）', '注視 ' + C.items.length + '件'].concat(C.xOn.map(d => d[2] + '＝' + fmtR(C.XR[d[0]]))), head];
+  const rows = [['注視分-KW一覧', mon + '月の合計（入札額は最新）', '注視 ' + C.items.length + '件' + (C.camp ? '（全 ' + C.total + '件のうち）' : '')].concat(C.camp ? ['キャンペーン＝' + C.camp] : [], C.xOn.map(d => d[2] + '＝' + fmtR(C.XR[d[0]]))), head];
   C.items.forEach(x => {
     const e = x.e, p = x.k.split('|'), at = String(x.w.at || '').replace(/-/g, '/'), memo = String(x.w.memo || '');
     const nCols = KWW_COLS.length + C.xOn.length;
-    if (!e) { rows.push(['', p[1] || '', p[3] || '', p[4] || '', '', '', '③KWデータにこのKWがありません', '', at].concat(new Array(nCols).fill(''), [memo])); return; }
+    if (!e) { rows.push(['', '', p[3] || '', p[4] || '', p[1] || '', (p[2] && p[2] !== p[1]) ? p[2] : '', '③KWデータにこのKWがありません', '', at].concat(new Array(nCols).fill(''), [memo])); return; }
     const vals = KWW_COLS.map(([k, , f]) => { const v = x.T ? x.T[k] : null; return k === 'roas' ? [num(f, v)].concat(C.xOn.map(d => { const S = d[0] === 'last30' ? x.XL : x.XS; return num('roas', S ? S.roas : null); })) : [num(f, v)]; }).reduce((a, b) => a.concat(b), []);
     rows.push([x.ps.map(q => q.name || q.asin || '').filter(Boolean).join('／'), e.type || '', e.target || '', e.match || '', e.campaign || '', (e.adGroup && e.adGroup !== e.campaign) ? e.adGroup : '', x.stopped ? '停止中' : '', e.bidNow == null ? '' : String(Math.round(e.bidNow)), at].concat(vals, [memo]));
   });
@@ -14015,15 +14017,21 @@ function kwwCsvDownload(){
   const q = v => { v = String(v == null ? '' : v); return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
   const csv = '\uFEFF' + rows.map(r => r.map(q).join(',')).join('\r\n');
   const t = todayStr().replace(/-/g, '');
-  saleSaveBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), '注視分-KW一覧_' + _kwwCsv.month + '_' + t + '.csv');
+  saleSaveBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), '注視分-KW一覧_' + _kwwCsv.month + (_kwwCsv.camp ? '_' + _kwwCsv.camp.replace(/[\\/:*?"<>|]/g, '-') : '') + '_' + t + '.csv');
   toast('CSV をダウンロードしました（' + (rows.length - 2) + '件）');
 }
 function renderKwWatchView(){
   const body = document.getElementById('kwwatch-body'); if (!body) return;
   const ix = kwIndex();
   if (!ix.ds.length) { body.innerHTML = kwNoDataHtml(); return; }
-  const items = kwwItems();
-  if (!items.length) { body.innerHTML = kwwEmptyHtml(); kwWatchSync(); return; }
+  const itemsAll = kwwItems();
+  if (!itemsAll.length) { body.innerHTML = kwwEmptyHtml(); kwWatchSync(); return; }
+  // v5.66：キャンペーンで絞る（KW-日月別データのキャンペーン選択欄と同じ形。選べるのは注視中の KW があるキャンペーンだけ。保存しない）
+  const kwwCampOf = x => String(x.e ? (x.e.campaign || '') : (x.k.split('|')[1] || ''));
+  const campN = {}; itemsAll.forEach(x => { const c = kwwCampOf(x); if (c) campN[c] = (campN[c] || 0) + 1; });
+  const camps = Object.keys(campN).sort((a, b) => a.localeCompare(b, 'ja'));
+  if (kwwCamp && camps.indexOf(kwwCamp) < 0) kwwCamp = '';
+  const items = kwwCamp ? itemsAll.filter(x => kwwCampOf(x) === kwwCamp) : itemsAll;
   const prevWrap = body.querySelector('.kwa-wrap'), keepTop = prevWrap ? prevWrap.scrollTop : 0;
   const months = kwMonthsWithData();   // 新しい順
   if (!kwwMonth || months.indexOf(kwwMonth) < 0) kwwMonth = months[0];
@@ -14049,9 +14057,11 @@ function renderKwWatchView(){
     + months.map(m => '<option value="' + m + '"' + (m === kwwMonth ? ' selected' : '') + '>' + kwMonthLabel(m) + '</option>').join('') + '</select>'
     + '<div class="graph-seg sm kww-seg" id="kww-xr">' + XDEF.map(([v, , l, tp, xc]) => '<button type="button" data-v="' + v + '" class="' + xc + (kwwXR[v] ? ' active' : '') + '" aria-pressed="' + (kwwXR[v] ? 'true' : 'false') + '" title="' + escapeHtml((kwwXR[v] ? '押すと列を消す。' : '押すと ROAS の右に列を足す。') + tp) + '"><span class="kww-xm">' + (kwwXR[v] ? '✓' : '＋') + '</span>' + l + 'ROAS</button>').join('') + '</div>'   // v5.25：片方・両方・なし（それぞれ押すたびに入れる／消す）
     + (xOn.length ? '<span class="kww-set-r">' + xOn.map(d => '<b class="' + d[4] + '">' + d[2] + '</b> ' + fmtR(XR[d[0]])).join('　') + '</span>' : '') + '</div>'
-    + '<span class="kwa-flex"></span><span class="kwa-lbl">注視 ' + items.length + '件</span>'
+    + '<div class="kwa-grp"><span class="kwa-lbl">キャンペーン</span><select class="graph-select kwa-camp" id="kww-camp" title="注視中の KW があるキャンペーンから選ぶ（かっこの中は注視中の件数）"><option value="">すべて（' + camps.length + '件）</option>'
+    + camps.map(c => '<option value="' + escapeHtml(c) + '"' + (c === kwwCamp ? ' selected' : '') + '>' + escapeHtml(c) + '（' + campN[c] + '）</option>').join('') + '</select></div>'   // v5.66
+    + '<span class="kwa-flex"></span><span class="kwa-lbl">注視 ' + items.length + '件' + (kwwCamp ? '<span class="kww-of">／全 ' + itemsAll.length + '件</span>' : '') + '</span>'
     + '<button type="button" class="utility" id="kww-csv" style="font-size:12px;" title="今出ている一覧（この月・この並び・足した ROAS の列）を CSV でダウンロード。エクセルで開けます"><svg class="icn"><use href="#i-download"/></svg> CSV</button></div>';   // v5.65
-  _kwwCsv = { items, month: kwwMonth, xOn, XR };
+  _kwwCsv = { items, month: kwwMonth, xOn, XR, camp: kwwCamp, total: itemsAll.length };
   h += '<div class="table-wrap kw-wrap kwa-wrap kww-wrap"><table class="kw-table kwa-table kww-table"><thead><tr>' + th('name', '商品') + '<th>KW／ターゲット</th>'
     + th('bid', '入札額<span class="kwa-hs">最新</span>', 'num') + th('at', '注視<br>チェック日')
     + KWW_COLS.map(([k, l]) => th(k, k === 'roas' && xOn.length ? 'ROAS<span class="kwa-hs">' + (+kwwMonth.slice(5, 7)) + '月</span>' : l, 'num') + (k === 'roas' ? xOn.map(d => th(d[1], 'ROAS<span class="kwa-hs">' + d[2] + '</span>', 'num kww-xrh ' + d[4])).join('') : '')).join('')   /* v5.25：ROAS の右に 直近30日・確定30日 */
@@ -14081,6 +14091,7 @@ function renderKwWatchView(){
   const on = (sel, ev, fn) => { const el = body.querySelector(sel); if (el) el.addEventListener(ev, fn); };
   on('#kww-month', 'change', e => { kwwMonth = e.target.value; renderKwWatchView(); });
   on('#kww-csv', 'click', () => kwwCsvDownload());   // v5.65
+  on('#kww-camp', 'change', e => { kwwCamp = e.target.value; renderKwWatchView(); });   // v5.66
   body.querySelectorAll('#kww-xr button').forEach(b => b.addEventListener('click', () => {   // v5.25：押すたびに入れる／消す
     const v = b.dataset.v; kwwXR[v] = !kwwXR[v];
     if (!kwwXR[v] && kwwSortKey === (v === 'last30' ? 'roasL' : 'roasS')) { kwwSortKey = 'memo'; kwwSortDir = 'asc'; }   // 並べていた列を消したら最初の並びに
