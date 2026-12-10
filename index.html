@@ -2876,6 +2876,7 @@
   .fy-tbl .fy-g1 { color: #1d4ed8; } .fy-tbl .fy-g2 { color: #15803d; } .fy-tbl .fy-o { color: #c2410c; } .fy-tbl .fy-r { color: #b91c1c; }
   .fy-lg .fy-g1 { color: #1d4ed8; font-weight: 700; } .fy-lg .fy-g2 { color: #15803d; font-weight: 700; } .fy-lg .fy-o { color: #c2410c; font-weight: 700; } .fy-lg .fy-r { color: #b91c1c; font-weight: 700; }
   .fy-tbl td.fy-na { color: #cbd5e1; }
+  .fy-tbl td.fy-m i.fy-est { color: #b45309; } .fy-tbl td.fy-m i.fy-prov { color: #64748b; font-weight: 600; }   /* v5.72：推計の月・一部暫定の月の印 */
   /* ============ v5.69：「⇔ 幅 ▾」（列の幅を変える）。ADcheck v1.1758 の col_width.css そのまま ============ */
 /* 取り出し元：ADcheck v1.1758 の index.html */
 /* ============================================================================
@@ -3028,7 +3029,7 @@ body.cw-on .cw-has-rest { background-image: repeating-linear-gradient(135deg, rg
     <div class="name"><span class="ama">Ama</span><span class="check">check</span></div>
   </div>
   <button class="newtab-btn" id="open-newtab" title="商品マスタ画面を新しいタブで開く"><span class="nt-ico">↗</span> 新しいタブ</button>
-  <span class="version">v5.71</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
+  <span class="version">v5.72</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
   <!-- v4.47：ヘッダーの右は ADcheck v1.1514 の決まりで3つのまとまり（ときどき使う｜毎日の作業｜表示・データ）。塗りつぶしは主役（レポート追加＝ブランドの橙）と警告（赤・光る）だけ -->
   <div class="header-right">
     <div class="hg">
@@ -12192,21 +12193,22 @@ function renderAdTable(){
 //  左＝選んだ年度、右＝1つ前の年度。同じ月を同じ行に（下が5月、上へ進むほど後の月＝ほかの表と同じ「新しい月が上」）。
 //  見出しのすぐ下に、合計（同じ月どうし）・合計（年度）・平均（1か月あたり）。その下に月の行。
 //  今月が途中（1〜N日）のときは、その月の前年比だけ、前の年の 1〜N日 と比べる。
-//  総売上・広告売上・広告費＝この画面（通常の表）と同じ数字。粗利益・実質利益＝【確定】全体収支と同じ式・同じ数字（plMonthGP。実売上のある月だけ。途中の月は出さない）
+//  総売上・広告売上・広告費＝この画面（通常の表）と同じ数字。粗利益・実質利益＝【確定】全体収支と同じ式・同じ数字（plMonthRow。実売上のある月だけ。途中の月は出さない）
 // ============================================
 const AD_FY_START = 5;
 let adFySel = null;
 function adFyOf(ym){ const y = +ym.slice(0, 4), m = +ym.slice(5, 7); return m >= AD_FY_START ? y : y - 1; }
 function adFyMonths(fy){ const a = []; for (let i = 0; i < 12; i++) { let m = AD_FY_START + i, y = fy; if (m > 12) { m -= 12; y++; } a.push(y + '-' + String(m).padStart(2, '0')); } return a; }
 // 全体収支（renderPlView の月の行）と同じ式：粗利益＝実売上−原価、実質利益＝粗利益−広告費−保管費−FBA手数料−販売手数料（広告費・保管費は無ければ暫定）。実売上が無い月は null
-function plMonthGP(ym){
+// v5.72：sales（実売上）・adCost・adSales も返す。provAd／provSt＝広告費／保管費が暫定（全体収支の画面で「暫定」と出るもの）
+function plMonthRow(ym){
   const sales = plActualSales(ym); if (sales == null) return null;
   const c = plMonthCalc(ym), m = plManual(ym);
-  let adC = plActualAdCost(ym);
+  let adC = plActualAdCost(ym), adS = plActualAdSales(ym);
   const stIn = plData[ym] && plData[ym].storage != null, stP = !stIn ? plStorageProv(ym) : null, adP = adC == null ? plAdProv(ym) : null;
-  if (adP) adC = adP.cost;
+  if (adP) { adC = adP.cost; if (adS == null) adS = adP.sales; }
   const gross = sales - c.costSum;
-  return { gross, profit: gross - (adC || 0) - (stP ? stP.v : m.storage) - m.fbaFee - m.sellingFee };
+  return { sales, adCost: adC, adSales: adS, gross, profit: gross - (adC || 0) - (stP ? stP.v : m.storage) - m.fbaFee - m.sellingFee, provAd: !!adP, provSt: !!stP };
 }
 function adFyHtml(){
   const rowsEnd = adRowsEndDate(), endYm = rowsEnd.slice(0, 7);
@@ -12217,12 +12219,15 @@ function adFyHtml(){
   // 1か月ぶんの数字。c＝1〜N日だけ（今月が途中のとき）
   const M = (ym, c) => {
     const ck = ym + '|' + (c || 0); if (ck in cache) return cache[ck];
+    // v5.72：月末データ（実売上）のある月は、全部の列を全体収支の数字に（src:'pl'）。無い月・途中の月（1〜N日）は推計（src:'est'。出荷数×価格、日別の広告データ）
+    const P = c ? null : plMonthRow(ym);
+    if (P) return (cache[ck] = { tot: P.sales, as: P.adSales || 0, ad: P.adCost || 0, gp: P.gross, net: P.profit, src: 'pl', prov: P.provAd || P.provSt, provWhat: [P.provAd ? '広告費' : '', P.provSt ? '保管費' : ''].filter(Boolean).join('・') });
     let as = 0, ad = 0, has = false;
     (byYm[ym] || []).forEach(ds => { if (c && +ds.slice(8, 10) > c) return; const mm = adMetricsResolved(ds, 'all'); if (!mm) return;
       ['kw', 'shohin', 'auto'].forEach(k => { as += mm.sales.sp[k] || 0; ad += mm.cost.sp[k] || 0; }); ['douga', 'shokore'].forEach(k => { as += mm.sales.sb[k] || 0; ad += mm.cost.sb[k] || 0; }); if (as || ad) has = true; });
     const tot = totalSalesForMonth(ym, 'all', c || 0);
     let o = null;
-    if (tot > 0 || has) { const gp = c ? null : plMonthGP(ym); o = { tot, as, ad, gp: gp ? gp.gross : null, net: gp ? gp.profit : null }; }
+    if (tot > 0 || has) o = { tot, as, ad, gp: null, net: null, src: 'est' };
     return (cache[ck] = o);
   };
   let yms = Object.keys(byYm).concat(Object.keys(shipments).filter(k => /^\d{4}-\d{2}$/.test(k))).filter(ym => ym <= endYm);
@@ -12252,13 +12257,16 @@ function adFyHtml(){
   const mF = adFyMonths(FY), mP = adFyMonths(PY), L = [], doneIdx = [];
   for (let i = 0; i < 12; i++) { const a = mF[i], b = mP[i], part = !!(cut && a === cutYm), fut = a > latest, A = fut ? null : M(a, part ? cut : 0), B = M(b, 0), Bc = part ? M(b, cut) : null; L.push({ i, a, b, part, fut, A, B, Bc }); if (A && !part) doneIdx.push(i); }
   // 合計：粗利益・実質利益は、数字のある月だけ足す（ng＝足した月の数）
-  const sum = list => { const o = { tot: 0, as: 0, ad: 0, gp: null, net: null, n: 0, ng: 0 }; list.forEach(x => { if (!x) return; o.n++; o.tot += x.tot; o.as += x.as; o.ad += x.ad; if (x.gp != null) { o.gp = (o.gp || 0) + x.gp; o.net = (o.net || 0) + x.net; o.ng++; } }); return o.n ? o : null; };
-  const avg = o => (!o || !o.n) ? null : { tot: o.tot / o.n, as: o.as / o.n, ad: o.ad / o.n, gp: (o.gp != null && o.ng) ? o.gp / o.ng : null, net: (o.net != null && o.ng) ? o.net / o.ng : null, n: o.n, ng: o.ng };
+  const sum = list => { const o = { tot: 0, as: 0, ad: 0, gp: null, net: null, n: 0, ng: 0, ne: 0 }; list.forEach(x => { if (!x) return; o.n++; if (x.src === 'est') o.ne++; o.tot += x.tot; o.as += x.as; o.ad += x.ad; if (x.gp != null) { o.gp = (o.gp || 0) + x.gp; o.net = (o.net || 0) + x.net; o.ng++; } }); return o.n ? o : null; };   // ne＝推計の月の数
+  const avg = o => (!o || !o.n) ? null : { tot: o.tot / o.n, as: o.as / o.n, ad: o.ad / o.n, gp: (o.gp != null && o.ng) ? o.gp / o.ng : null, net: (o.net != null && o.ng) ? o.net / o.ng : null, n: o.n, ng: o.ng, ne: o.ne };
   // 比べる月＝選んだ年度で終わっていて、1つ前の年度にもデータがある月（無ければ、終わった月ぜんぶ）
   const compIdx = doneIdx.filter(i => !!L[i].B), useIdx = compIdx.length ? compIdx : doneIdx;
   // 粗利益・実質利益を比べるのは、両方の年度に数字がある同じ月だけ
   const gpIdx = useIdx.filter(i => L[i].A && L[i].A.gp != null && L[i].B && L[i].B.gp != null);
   const gpOnly = (o, list) => { if (!o) return o; const g = sum(list.map(x => (x && x.gp != null) ? x : null)); const r = Object.assign({}, o); r.gp = g ? g.gp : null; r.net = g ? g.net : null; r.ng = g ? g.ng : 0; return r; };
+  // 月の名前の下の印：推計の月／全体収支で暫定の値が入っている月
+  const srcI = o => !o ? '' : o.src === 'est' ? '<i class="fy-est" title="月末データがまだ無いので、出荷数×価格と日別の広告データからの推計です。粗利益・実質利益は出せません">推計</i>' : o.prov ? '<i class="fy-prov" title="全体収支の数字です。' + o.provWhat + 'は暫定の値で計算しています">一部暫定</i>' : '';
+  const estI = o => (o && o.ne) ? '<i class="fy-est" title="月末データがまだ無い月は推計（出荷数×価格、日別の広告データ）で足しています">うち推計 ' + o.ne + 'か月</i>' : '';
   const dA = gpOnly(sum(useIdx.map(i => L[i].A)), gpIdx.map(i => L[i].A)), dB = gpOnly(sum(useIdx.map(i => L[i].B)), gpIdx.map(i => L[i].B));
   const fA = sum(L.map(x => x.A)), fB = sum(L.map(x => x.B));
   const mlab = ym => (+ym.slice(5, 7)) + '月', ylab = ym => ym.slice(0, 4);
@@ -12267,19 +12275,20 @@ function adFyHtml(){
   const cellsB = (B, sub, col) => KEYS.map(K => { const k = K[0], v = val(B, k); return '<td class="fy-n fy-p' + (k === 'tot' ? ' fy-tot' : '') + ((k === 'gp' || k === 'net') && v != null && v < 0 ? ' fy-neg' : '') + '"' + gTip(B, k) + '>' + fmtC(v, k, col) + (sub ? '<span class="fy-c nu">' + (val(sub, k) != null ? fmtV(val(sub, k), k) : '') + '</span>' : '') + '</td>'; }).join('');
   let body = '';
   for (let j = 11; j >= 0; j--) { const x = L[j];
-    body += '<tr class="' + (x.fut ? 'fy-fut' : '') + (x.part ? ' fy-part' : '') + '"><td class="fy-m"><b>' + mlab(x.a) + '</b><span>' + ylab(x.a) + '</span>' + (x.part ? '<i>途中 1〜' + cut + '日</i>' : '') + '</td>' + cellsA(x.A, x.part ? x.Bc : x.B, !x.part && !x.fut)
-      + '<td class="fy-m fy-p fy-div"><b>' + mlab(x.b) + '</b><span>' + ylab(x.b) + '</span>' + (x.part ? '<i>下の小さい字＝1〜' + cut + '日</i>' : '') + '</td>' + cellsB(x.B, x.part ? x.Bc : null, true) + '</tr>'; }
+    body += '<tr class="' + (x.fut ? 'fy-fut' : '') + (x.part ? ' fy-part' : '') + '"><td class="fy-m"><b>' + mlab(x.a) + '</b><span>' + ylab(x.a) + '</span>' + (x.part ? '<i>途中 1〜' + cut + '日・推計</i>' : srcI(x.A)) + '</td>' + cellsA(x.A, x.part ? x.Bc : x.B, !x.part && !x.fut)
+      + '<td class="fy-m fy-p fy-div"><b>' + mlab(x.b) + '</b><span>' + ylab(x.b) + '</span>' + (x.part ? '<i>下の小さい字＝1〜' + cut + '日（推計）</i>' : srcI(x.B)) + '</td>' + cellsB(x.B, x.part ? x.Bc : null, true) + '</tr>'; }
   const dl = useIdx.length ? ((useIdx[useIdx.length - 1] - useIdx[0] + 1 === useIdx.length) ? (mlab(mF[useIdx[0]]) + '〜' + mlab(mF[useIdx[useIdx.length - 1]])) : (useIdx.length + 'か月')) : '';
   let foot = '';
-  if (useIdx.length && useIdx.length < 12) foot += '<tr class="fy-f fy-f1"><td class="fy-m"><b>合計</b><span>' + dl + '</span><i>同じ月どうし</i></td>' + cellsA(dA, dB) + '<td class="fy-m fy-p fy-div"><b>合計</b><span>' + dl + '</span></td>' + cellsB(dB) + '</tr>';
-  foot += '<tr class="fy-f"><td class="fy-m"><b>合計</b><span>年度</span>' + ((fA && fA.n < 12) ? '<i>' + fA.n + 'か月ぶん</i>' : '') + '</td>' + cellsA(fA, (fA && fA.n === 12 && fB && fB.n === 12) ? fB : null) + '<td class="fy-m fy-p fy-div"><b>合計</b><span>年度</span>' + ((fB && fB.n < 12) ? '<i>' + fB.n + 'か月ぶん</i>' : '') + '</td>' + cellsB(fB) + '</tr>';
+  if (useIdx.length && useIdx.length < 12) foot += '<tr class="fy-f fy-f1"><td class="fy-m"><b>合計</b><span>' + dl + '</span><i>同じ月どうし</i>' + estI(dA) + '</td>' + cellsA(dA, dB) + '<td class="fy-m fy-p fy-div"><b>合計</b><span>' + dl + '</span>' + estI(dB) + '</td>' + cellsB(dB) + '</tr>';
+  foot += '<tr class="fy-f"><td class="fy-m"><b>合計</b><span>年度</span>' + ((fA && fA.n < 12) ? '<i>' + fA.n + 'か月ぶん</i>' : '') + estI(fA) + '</td>' + cellsA(fA, (fA && fA.n === 12 && fB && fB.n === 12) ? fB : null) + '<td class="fy-m fy-p fy-div"><b>合計</b><span>年度</span>' + ((fB && fB.n < 12) ? '<i>' + fB.n + 'か月ぶん</i>' : '') + estI(fB) + '</td>' + cellsB(fB) + '</tr>';
   foot += '<tr class="fy-f fy-f3"><td class="fy-m"><b>平均</b><span>1か月あたり</span>' + (useIdx.length ? '<i>' + dl + '</i>' : '') + '</td>' + cellsA(avg(dA), avg(dB)) + '<td class="fy-m fy-p fy-div"><b>平均</b><span>1か月あたり</span></td>' + cellsB(avg(dB)) + '</tr>';
   const head = cls => '<th class="fy-m' + cls + '">月</th>' + KEYS.map(K => '<th class="fy-n' + cls + '">' + K[1] + '</th>').join('');
   const per = fy => { const m = adFyMonths(fy); return m[0].slice(0, 4) + '年' + (+m[0].slice(5, 7)) + '月〜' + m[11].slice(0, 4) + '年' + (+m[11].slice(5, 7)) + '月'; };
   return '<div class="fy-wrap table-wrap"><div class="fy-bar"><b>年度別</b><span>年度は ' + AD_FY_START + '月〜翌年' + (AD_FY_START - 1) + '月</span><label>見る年度 <select id="ad-fy-sel">' + fys.map(f => '<option value="' + f + '"' + (f === FY ? ' selected' : '') + '>' + f + '年度</option>').join('') + '</select></label>'
     + '<span class="fy-lg"><span class="fy-c up">+12.3%</span>＝1つ前の年度の同じ月より多い　<span class="fy-c dn">−12.3%</span>＝少ない　｜　数字の色：<span class="fy-g1">上位10%</span>・<span class="fy-g2">上位20%</span>・<span class="fy-o">下位20%</span>・<span class="fy-r">下位10%</span></span></div>'
     + '<table class="fy-tbl" data-cw-off="1"><thead><tr><th colspan="' + (KEYS.length + 1) + '" class="fy-h fy-ha">' + FY + '年度<span>' + per(FY) + '</span></th><th colspan="' + (KEYS.length + 1) + '" class="fy-h fy-hp fy-div">' + PY + '年度<span>' + per(PY) + '（1つ前の年度）</span></th></tr><tr>' + head(' fy-ha2') + head(' fy-hp2').replace('fy-m fy-hp2', 'fy-m fy-hp2 fy-div') + '</tr></thead><tbody class="fy-sum">' + foot + '</tbody><tbody>' + body + '</tbody></table>'
-    + '<div class="fy-ft">・総売上・広告売上・広告費は「通常」の表と同じ数字です。売上ROAS＝総売上 ÷ 広告費。<br>・粗利益・実質利益は【確定】全体収支と同じ数字です（粗利益＝総売上（実売上）− 原価、実質利益＝粗利益 − 広告費 − 保管費 − FBA手数料 − 販売手数料）。月末データの入っていない月と途中の月は「—」で、合計・平均には数字のある月だけが入ります（マウスを乗せると何か月ぶんか出ます）。'
+    + '<div class="fy-ft">・月末データ（実売上）の入っている月は、全部の列が【確定】全体収支の数字です（総売上＝実売上、粗利益＝総売上 − 原価、実質利益＝粗利益 − 広告費 − 保管費 − FBA手数料 − 販売手数料）。「一部暫定」の月は、全体収支で広告費・保管費がまだ暫定の月です。'
+    + '<br>・月末データのまだ無い月と途中の月は「推計」です（総売上＝出荷数 × 価格、広告売上・広告費＝日別の広告データ。「通常」の表と同じ数字）。粗利益・実質利益は「—」で、合計・平均には数字のある月だけが入ります（マウスを乗せると何か月ぶんか出ます）。売上ROAS＝総売上 ÷ 広告費。'
     + '<br>・「合計（同じ月どうし）」と「平均」は、途中の月を入れずに、両方の年度にデータがある同じ月だけで出しています。' + (cut ? '<br>・' + (+cutYm.slice(5, 7)) + '月は 1〜' + cut + '日 までのデータです。この月の前年比だけ、1つ前の年の 1〜' + cut + '日 と比べています（右の表の小さい字）。' : '') + '</div></div>';
 }
 function renderAdTableCore(){
