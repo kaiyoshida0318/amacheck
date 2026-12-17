@@ -46,7 +46,7 @@
     line-height: 1.6;
   }
   .container { max-width: 1400px; margin: 0 auto; padding: 20px 20px; }
-  body.view-mpl .container { max-width: 1880px; }   /* v5.17：月次収支-暫定は列が多いので広げる（横スクロールを出さない） */
+  body.view-mpl .container, body.view-acp .container { max-width: 1880px; }   /* v5.17：月次収支-暫定は列が多いので広げる（横スクロールを出さない） */
 
   .logo {   /* v4.49：小さく／v4.51：小さすぎたので中間（高さ約50px。v4.48 まで約58px、v4.49 は36px） */
     background: var(--logo-color);
@@ -2625,6 +2625,49 @@
   .kw-empty { text-align: center !important; color: var(--text-tertiary); padding: 24px !important; }
   .tab[data-tab="campaign"] svg { color: var(--sale); }
   .tab[data-tab="graph"] svg { color: var(--teal); }
+  /* v5.73：全-広告別データ */
+  .acp-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 10px; }
+  .acp-head h3 { margin: 0; font-size: 16px; }
+  .acp-head .acp-note { font-size: 12.5px; color: var(--text-tertiary); }
+  .acp-wrap { overflow-x: auto; }
+  table.acp-table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13.5px; }
+  table.acp-table th, table.acp-table td { padding: 7px 4px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  table.acp-table thead th { background: var(--bg-secondary); color: var(--text-secondary); font-weight: 700; font-size: 12.5px; }
+  table.acp-table thead tr.acp-g th { font-size: 13px; color: var(--black); border-bottom: 2px solid var(--pc, var(--border)); background: var(--pbg, var(--bg-secondary)); }
+  table.acp-table th.g-mon, table.acp-table td.g-mon0 { --pc: #7c3aed; --pbg: #f5f3ff; }
+  table.acp-table th.g-l7 { --pc: #0d9488; --pbg: #f0fdfa; }
+  table.acp-table th.g-prev { --pc: #64748b; --pbg: #f1f5f9; }
+  table.acp-table th.g-mon small, table.acp-table th.g-l7 small, table.acp-table th.g-prev small { font-weight: 500; color: var(--text-secondary); margin-left: 6px; }
+  table.acp-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  table.acp-table td.sep, table.acp-table th.sep { border-left: 2px solid var(--border); }
+  table.acp-table td.l7 { background: #f7fdfc; } table.acp-table td.pv { background: #f8fafc; color: var(--text-secondary); }
+  table.acp-table td.strong { font-weight: 700; }
+  table.acp-table td.acp-n { text-align: left; font-weight: 600; color: var(--black); max-width: 250px; overflow: hidden; text-overflow: ellipsis; }
+  table.acp-table td.acp-n .acp-sub { display: block; font-weight: 400; font-size: 11.5px; color: var(--text-tertiary); margin-top: 1px; }
+  table.acp-table td.acp-s { text-align: center; color: var(--text-secondary); font-size: 12.5px; }
+  table.acp-table tr.acp-row { cursor: pointer; } table.acp-table tr.acp-row:hover td { background: #faf5ff; }
+  table.acp-table tr.acp-sec td { background: #fff; font-weight: 700; font-size: 13px; padding-top: 14px; border-bottom: 2px solid var(--border); text-align: left; }
+  table.acp-table tr.acp-sec.new td { color: #b45309; } table.acp-table tr.acp-sec.old td { color: #334155; }
+  table.acp-table tr.acp-sub td { background: #fafafa; font-weight: 700; }
+  table.acp-table tr.acp-tot td { background: #f3e8ff; font-weight: 700; border-top: 2px solid #c4b5fd; }
+  table.acp-table tr.acp-off td { color: #94a3b8; } table.acp-table tr.acp-off td.acp-n { color: #64748b; }
+  .acp-new { display: inline-block; font-size: 11px; font-weight: 700; color: #fff; background: #f59e0b; border-radius: 9px; padding: 1px 7px; margin-right: 6px; vertical-align: 1px; }
+  .acp-stop { display: inline-block; font-size: 11px; font-weight: 600; color: #64748b; background: #e2e8f0; border-radius: 9px; padding: 1px 7px; margin-left: 6px; vertical-align: 1px; }
+  /* v5.74：1日あたり・直近14日の小さな折れ線・商品ごとの小計 */
+  table.acp-table th.g-pd { --pc: #d97706; --pbg: #fffbeb; }
+  table.acp-table th.g-sp { --pc: #2563eb; --pbg: #eff6ff; }
+  table.acp-table th.g-pd small, table.acp-table th.g-sp small { font-weight: 500; color: var(--text-secondary); margin-left: 6px; }
+  table.acp-table td.pd { background: #fffdf5; }
+  table.acp-table td.acp-dn { text-align: right; color: var(--text-secondary); font-size: 12.5px; }
+  table.acp-table td.acp-sp { text-align: center; padding: 3px 6px; line-height: 0; }
+  table.acp-table td.acp-sp svg { display: block; margin: 0 auto; }
+  table.acp-table td.acp-sp .acp-sp-none { line-height: 1.4; color: #cbd5e1; }
+  table.acp-table tr.acp-sec.prod td { color: #0f766e; }
+  table.acp-table tr.acp-prod td { background: #f0fdfa; font-weight: 700; }
+  table.acp-table tr.acp-prod td.acp-n { max-width: none; overflow: visible; }
+  table.acp-table tr.acp-prod td.acp-n .acp-sub { font-weight: 500; font-size: 12px; color: #475569; }
+  table.acp-table tr.acp-prod td.acp-n .acp-sub b.up { color: #15803d; } table.acp-table tr.acp-prod td.acp-n .acp-sub b.dn { color: #b91c1c; }
+  .acp-foot { margin-top: 10px; font-size: 12px; color: var(--text-tertiary); line-height: 1.7; }
   .tab[data-tab="pl"] svg { color: var(--amber); }
   .tab[data-tab="returns"] svg { color: var(--danger); }
   .tab .count {
@@ -3029,7 +3072,7 @@ body.cw-on .cw-has-rest { background-image: repeating-linear-gradient(135deg, rg
     <div class="name"><span class="ama">Ama</span><span class="check">check</span></div>
   </div>
   <button class="newtab-btn" id="open-newtab" title="商品マスタ画面を新しいタブで開く"><span class="nt-ico">↗</span> 新しいタブ</button>
-  <span class="version">v5.72</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
+  <span class="version">v5.74</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
   <!-- v4.47：ヘッダーの右は ADcheck v1.1514 の決まりで3つのまとまり（ときどき使う｜毎日の作業｜表示・データ）。塗りつぶしは主役（レポート追加＝ブランドの橙）と警告（赤・光る）だけ -->
   <div class="header-right">
     <div class="hg">
@@ -3081,6 +3124,9 @@ body.cw-on .cw-has-rest { background-image: repeating-linear-gradient(135deg, rg
     </button>
     <button class="tab" data-tab="graph">
       全-日月別グラフ
+    </button>
+    <button class="tab" data-tab="adcamp" title="キャンペーンごとの成績を1枚の表で。新しく始めたキャンペーンと、前からのキャンペーンを分けて並べる">
+      全-広告別データ
     </button>
     <button class="tab" data-tab="trend">
       全-推移
@@ -3330,6 +3376,9 @@ body.cw-on .cw-has-rest { background-image: repeating-linear-gradient(135deg, rg
   <!-- 準備中（今後追加予定のカテゴリ） -->
   <div id="graph-view" hidden>
     <div id="graph-body"></div>
+  </div>
+  <div id="adcamp-view" hidden><!-- v5.73：全-広告別データ -->
+    <div id="adcamp-body"></div>
   </div>
   <div id="trend-view" hidden><!-- v3.68：全-推移 -->
     <div id="trend-body"></div>
@@ -5998,6 +6047,7 @@ function switchView(name, fromPop){
   document.getElementById('kwwtrend-view').hidden = (name !== 'kwwtrend');
   document.getElementById('campaign-view').hidden = (name !== 'campaign');
   document.getElementById('graph-view').hidden = (name !== 'graph');
+  document.getElementById('adcamp-view').hidden = (name !== 'adcamp');   // v5.73
   document.getElementById('trend-view').hidden = (name !== 'trend');   // v3.68
   document.getElementById('compare-view').hidden = (name !== 'compare');   // v3.78
   try { const prevV = _xtLastView; _xtLastView = name; if (prevV === 'graph' && name !== 'graph') _xtReset('graph'); } catch (e) {}   // v5.49：全-日月別グラフを離れたら足した列を消す
@@ -6006,9 +6056,11 @@ function switchView(name, fromPop){
   document.getElementById('pl-view').hidden = (name !== 'pl');
   document.getElementById('returns-view').hidden = (name !== 'returns');
   document.getElementById('mpl-view').hidden = (name !== 'mpl');   // v5.13
+  document.body.classList.toggle('view-acp', name === 'adcamp');   // v5.73
   document.body.classList.toggle('view-mpl', name === 'mpl');   // v5.17：ページの横幅を広げる
   if (name === 'graph') renderGraphView();
   if (name === 'trend') renderTrendView();
+  if (name === 'adcamp') renderAdCampView();   // v5.73
   if (name === 'compare') { renderCompareView(); try { _yoyPageLock(true); } catch (e) {} }
   if (name === 'pl') renderPlView();
   if (name === 'returns') renderReturnsView();
@@ -9560,6 +9612,141 @@ const kwPct = (v, d) => (v == null ? '—' : v.toFixed(d == null ? 1 : d) + '%')
 const kwRoasTxt = v => (v == null ? '—' : Math.round(v * 100) + '%');
 const kwJudge = j => j === 'hi' ? '<span class="kw-dot hi" title="ROAS 300%以上"></span>' : (j === 'mid' ? '<span class="kw-dot mid" title="ROAS 200〜299%"></span>' : (j === 'lo' ? '<span class="kw-dot lo" title="ROAS 199%以下"></span>' : '<span class="kw-dot none" title="費用0（判定なし）"></span>'));
 
+// ===== v5.73：全-広告別データ（キャンペーンごとの成績を1枚で。新規／既存に分ける）=====
+//  数字（クリック・広告費・注文・売上）＝①のキャンペーン別・日別（adCampData。全-月別データと同じ元）
+//  表示（インプレッション）＝①に無いので、③KWデータ（adKwData）をキャンペーンごとに足したもの
+const ACP_NEW_DAYS = 30;   // 最初に出てきた日からこの日数までを「新規」とする
+const ACP_SPARK_DAYS = 14; // 小さな折れ線に出す日数（v5.74）
+// v5.74：小さな折れ線。vals＝日ごとの数字（null＝その日はデータなし＝線を切る）。縦は 0〜その行の最大
+function acpSpark(vals, color, days, fmt){
+  const W = 68, H = 26, px = 3, py = 3, n = vals.length;
+  const ok = vals.filter(v => v != null); if (!ok.length) return '<span class="acp-sp-none">—</span>';
+  const mx = Math.max.apply(null, ok) || 1;
+  const X = i => px + (n > 1 ? i / (n - 1) : 0) * (W - px * 2), Y = v => H - py - (v / mx) * (H - py * 2);
+  let d = '', pen = false, li = -1;
+  vals.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); pen = true; li = i; });
+  const md = s => (+s.slice(5, 7)) + '/' + (+s.slice(8));
+  const tip = md(days[0]) + '〜' + md(days[n - 1]) + '　最小 ' + fmt(Math.min.apply(null, ok)) + '／最大 ' + fmt(mx) + '／最後（' + md(days[li]) + '）' + fmt(vals[li]) + (ok.length < n ? '　※数字のある日 ' + ok.length + '日' : '');
+  return '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img"><title>' + tip + '</title>'
+    + '<line x1="' + px + '" y1="' + (H - py) + '" x2="' + (W - px) + '" y2="' + (H - py) + '" stroke="#e2e8f0" stroke-width="1"/>'
+    + '<path d="' + d + '" fill="none" stroke="' + color + '" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>'
+    + '<circle cx="' + X(li).toFixed(1) + '" cy="' + Y(vals[li]).toFixed(1) + '" r="2.4" fill="' + color + '"/></svg>';
+}
+function acpDates(){ return Object.keys(adCampData || {}).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d) && Array.isArray(adCampData[d]) && adCampData[d].length).sort(); }
+function acpSum(from, to){
+  const m = {};
+  const get = n => m[n] || (m[n] = { imp: null, clicks: 0, cost: 0, orders: 0, sales: 0 });
+  acpDates().forEach(d => { if (d < from || d > to) return; adCampData[d].forEach(c => { if (!c || !c.name) return; const a = get(String(c.name).trim());
+    a.clicks += +c.clicks || 0; a.cost += +c.cost || 0; a.orders += +c.orders || 0; a.sales += +c.sales || 0; }); });
+  Object.keys(adKwData || {}).forEach(d => { if (d < from || d > to || !Array.isArray(adKwData[d])) return; adKwData[d].forEach(r => { const a = m[String(r.campaign || '').trim()]; if (!a) return; a.imp = (a.imp || 0) + (+r.imp || 0); }); });
+  return m;
+}
+function acpAdd(t, a){ if (!a) return t; t.clicks += a.clicks; t.cost += a.cost; t.orders += a.orders; t.sales += a.sales; if (a.imp != null) t.imp = (t.imp || 0) + a.imp; return t; }
+function acpZero(){ return { imp: null, clicks: 0, cost: 0, orders: 0, sales: 0 }; }
+function acpModel(){
+  const ds = acpDates(); if (!ds.length) return null;
+  const last = ds[ds.length - 1], ym = last.slice(0, 7);
+  const pd = new Date(ym + '-01T00:00:00'); pd.setMonth(pd.getMonth() - 1);
+  const pym = pd.getFullYear() + '-' + String(pd.getMonth() + 1).padStart(2, '0');
+  const P = { mon: [ym + '-01', last], l7: [gAddDays(last, -6), last], prev: [pym + '-01', pym + '-' + String(daysInMonth(pym)).padStart(2, '0')] };
+  const S = { mon: acpSum(P.mon[0], P.mon[1]), l7: acpSum(P.l7[0], P.l7[1]), prev: acpSum(P.prev[0], P.prev[1]) };
+  const first = {}, lastSeen = {}, info = {};
+  ds.forEach(d => adCampData[d].forEach(c => { if (!c || !c.name) return; const n = String(c.name).trim(); if (!first[n]) first[n] = d; lastSeen[n] = d; info[n] = c; }));
+  const reg = {}; (adCampaigns || []).forEach(c => { [c.name].concat(c.aliases || []).forEach(n => { if (n) reg[String(n).trim()] = c; }); });
+  // v5.74：直近14日の日ごとの数字（小さな折れ線用）と、今月の最後に動いた日（1日あたりの日数用）
+  const days14 = []; for (let i = ACP_SPARK_DAYS - 1; i >= 0; i--) days14.push(gAddDays(last, -i));
+  const ser = {}, lastMove = {};
+  days14.forEach((d, i) => { if (!Array.isArray(adCampData[d])) return; adCampData[d].forEach(c => { if (!c || !c.name) return; const n = String(c.name).trim();
+    const s = ser[n] || (ser[n] = { cost: days14.map(() => null), sales: days14.map(() => null) }); s.cost[i] = (s.cost[i] || 0) + (+c.cost || 0); s.sales[i] = (s.sales[i] || 0) + (+c.sales || 0); }); });
+  ds.forEach(d => { if (d < P.mon[0]) return; adCampData[d].forEach(c => { if (!c || !c.name) return; if ((+c.cost || 0) > 0 || (+c.clicks || 0) > 0) lastMove[String(c.name).trim()] = d; }); });
+  const dayDiff = (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000) + 1;
+  const rows = [];
+  Object.keys(first).forEach(n => {
+    const mon = S.mon[n], l7 = S.l7[n], prev = S.prev[n], c = info[n], st = String(c.state || '').trim();
+    const on = lastSeen[n] === last && (!st || st === '有効' || st === '配信中' || /ENABLED/i.test(st));
+    const moved = a => a && (a.cost > 0 || a.clicks > 0);
+    if (!on && !moved(mon) && !moved(prev)) return;   // 止まっていて、今月も前月も動きなし → 出さない
+    const age = Math.round((new Date(last + 'T00:00:00') - new Date(first[n] + 'T00:00:00')) / 86400000) + 1;
+    const r = reg[n];
+    // 1日あたり：今月のうち、このキャンペーンが動いていた日数（始めた日〜最終日。止まっているものは最後に動いた日まで）で割る
+    const pdFrom = first[n] > P.mon[0] ? first[n] : P.mon[0], pdTo = on ? last : (lastMove[n] || '');
+    const pdDays = (pdTo && pdTo >= pdFrom) ? dayDiff(pdFrom, pdTo) : 0, mo = mon || acpZero();
+    rows.push({ pd: { days: pdDays, cost: pdDays ? mo.cost / pdDays : null, sales: pdDays ? mo.sales / pdDays : null },
+      ser: ser[n] || { cost: days14.map(() => null), sales: days14.map(() => null) }, name: n, on, first: first[n], age, isNew: first[n] > ds[0] && age <= ACP_NEW_DAYS, fromStart: first[n] === ds[0],
+      budget: (lastSeen[n] === last && c.budget != null && c.budget !== '') ? +c.budget : null,
+      product: (r && typeof campProduct === 'function' ? campProduct(r) : '') || c.product || '', type: String(c.platform || '').toUpperCase(), registered: !!r,
+      mon: mon || acpZero(), l7: l7 || acpZero(), prev: prev || acpZero() });
+  });
+  rows.sort((a, b) => (b.mon.cost - a.mon.cost) || (b.prev.cost - a.prev.cost) || a.name.localeCompare(b.name, 'ja'));
+  return { last, ym, pym, P, rows, days14 };
+}
+function acpOpenKw(i){ const M = renderAdCampView._m; const r = M && M.rows[i]; if (!r) return; kwCamp = r.name; switchView('adkw'); }
+function renderAdCampView(){
+  const body = document.getElementById('adcamp-body'); if (!body) return;
+  const M = acpModel(); renderAdCampView._m = M;
+  if (!M) { body.innerHTML = '<div class="master-card"><div class="empty-state">①広告データ（キャンペーン別・日別）がまだありません。ヘッダーの「レポート追加」から取り込むと、ここにキャンペーンごとの成績が出ます。</div></div>'; return; }
+  const md = d => (+d.slice(5, 7)) + '/' + (+d.slice(8));
+  const full = (a, cls0) => { const t = kwDerive(Object.assign({}, a)); const ctr = (t.imp != null && t.imp > 0) ? t.clicks / t.imp * 100 : null;
+    return '<td class="num sep">' + kwNum(t.imp) + '</td><td class="num">' + kwNum(t.clicks) + '</td><td class="num">' + kwPct(ctr, 2) + '</td><td class="num">' + kwYen(t.cpc) + '</td>'
+      + '<td class="num strong">' + kwYen(t.cost) + '</td><td class="num">' + kwNum(t.orders) + '</td><td class="num strong">' + kwYen(t.sales) + '</td><td class="num">' + kwPct(t.cvr, 1) + '</td>'
+      + '<td class="num strong">' + (t.cost > 0 ? kwJudge(kwJudgeOf(t.roas)) + ' ' : '') + kwRoasTxt(t.roas) + '</td><td class="num">' + kwPct(t.acos, 1) + '</td>'; };
+  const mini = (a, cls) => { const t = kwDerive(Object.assign({}, a)); const z = !(t.cost > 0 || t.sales > 0);
+    return '<td class="num sep ' + cls + '">' + (z ? '—' : kwYen(t.cost)) + '</td><td class="num ' + cls + '">' + (z ? '—' : kwYen(t.sales)) + '</td><td class="num ' + cls + '">' + kwRoasTxt(t.roas) + '</td>'; };
+  // v5.74：1日あたり（日数・広告費・売上）と、直近14日の小さな折れ線（広告費・ROAS）
+  const pdCells = (pd, cls, noDays) => '<td class="acp-dn sep ' + cls + '">' + (noDays ? '' : (pd.days ? pd.days + '日' : '—')) + '</td><td class="num strong ' + cls + '">' + (pd.cost == null ? '—' : kwYen(pd.cost)) + '</td><td class="num strong ' + cls + '">' + (pd.sales == null ? '—' : kwYen(pd.sales)) + '</td>';
+  const spCells = s => { const roas = s.cost.map((c, i) => (c != null && c > 0) ? (s.sales[i] || 0) / c * 100 : null);
+    return '<td class="acp-sp sep">' + acpSpark(s.cost, '#7c3aed', M.days14, v => kwYen(v)) + '</td><td class="acp-sp">' + acpSpark(roas, '#0d9488', M.days14, v => Math.round(v) + '%') + '</td>'; };
+  const sumOf = list => { const o = { mon: acpZero(), l7: acpZero(), prev: acpZero(), pd: { days: 0, cost: null, sales: null }, ser: { cost: M.days14.map(() => null), sales: M.days14.map(() => null) } };
+    list.forEach(r => { acpAdd(o.mon, r.mon); acpAdd(o.l7, r.l7); acpAdd(o.prev, r.prev);
+      if (r.pd.cost != null) { o.pd.cost = (o.pd.cost || 0) + r.pd.cost; o.pd.sales = (o.pd.sales || 0) + r.pd.sales; }   // 計の1日あたり＝各行の1日あたりの合計
+      r.ser.cost.forEach((v, i) => { if (v == null) return; o.ser.cost[i] = (o.ser.cost[i] || 0) + v; o.ser.sales[i] = (o.ser.sales[i] || 0) + (r.ser.sales[i] || 0); }); });
+    return o; };
+  const totRow = (cls, label, o) => '<tr class="' + cls + '"><td class="acp-n">' + label + '</td><td></td><td></td>' + full(o.mon) + pdCells(o.pd, '', true) + mini(o.l7, '') + mini(o.prev, '') + spCells(o.ser) + '</tr>';
+  // v5.74：商品ごとの小計。下の小さい字＝1日あたりの売上を「前月（前月の合計 ÷ 前月の日数）→ いま（上の1日あたりの合計）」で比べる
+  const prodRow = (name, list) => { const o = sumOf(list), nNew = list.filter(r => r.isNew).length;
+    const pv = o.prev.sales > 0 ? o.prev.sales / daysInMonth(M.pym) : null, nowS = o.pd.sales;
+    let cmp = '';
+    if (pv != null && nowS != null) { const ch = (nowS - pv) / pv * 100; cmp = '　1日あたりの売上：前月 ' + kwYen(pv) + ' → いま ' + kwYen(nowS) + '（<b class="' + (ch >= 0 ? 'up' : 'dn') + '">' + (ch >= 0 ? '+' : '−') + Math.abs(ch).toFixed(1) + '%</b>）'; }
+    else if (nowS != null) cmp = '　1日あたりの売上：前月 — → いま ' + kwYen(nowS);
+    return '<tr class="acp-prod"><td class="acp-n" colspan="3">' + escapeHtml(name) + '<span class="acp-sub">' + list.length + ' 件' + (nNew ? '（うち新規 ' + nNew + ' 件）' : '') + cmp + '</span></td>'
+      + full(o.mon) + pdCells(o.pd, '', true) + mini(o.l7, '') + mini(o.prev, '') + spCells(o.ser) + '</tr>'; };
+  const rowHtml = r => { const i = M.rows.indexOf(r);
+    const sub = [r.type, r.product].filter(Boolean).join('・') + (r.registered ? '' : '　※広告キャンペーンに未登録');
+    const st = r.fromStart ? '—' : (md(r.first) + (r.isNew ? '<br><b style="color:#b45309">' + r.age + '日目</b>' : (r.first.slice(0, 4) !== M.last.slice(0, 4) ? '' : '')));
+    return '<tr class="acp-row' + (r.on ? '' : ' acp-off') + '" onclick="acpOpenKw(' + i + ')" title="クリックで、このキャンペーンの KW-日月別データ を開く">'
+      + '<td class="acp-n">' + (r.isNew ? '<span class="acp-new">新規</span>' : '') + escapeHtml(r.name) + (r.on ? '' : '<span class="acp-stop">停止中</span>') + '<span class="acp-sub">' + escapeHtml(sub) + '</span></td>'
+      + '<td class="acp-s">' + st + '</td><td class="num">' + (r.budget == null ? '—' : kwYen(r.budget)) + '</td>'
+      + full(r.mon) + pdCells(r.pd, 'pd') + mini(r.l7, 'l7') + mini(r.prev, 'pv') + spCells(r.ser) + '</tr>'; };
+  const nw = M.rows.filter(r => r.isNew), old = M.rows.filter(r => !r.isNew);
+  const ymL = (+M.ym.slice(5)) + '月', pymL = (+M.pym.slice(5)) + '月';
+  let h = '<div class="master-card"><div class="acp-head"><span class="acp-note">データは ' + md(M.last) + ' まで。行をクリックすると、そのキャンペーンの KW-日月別データ を開きます。</span></div>';
+  h += '<div class="acp-wrap"><table class="acp-table" data-cw-off="1"><thead>'
+    + '<tr class="acp-g"><th rowspan="2">キャンペーン</th><th rowspan="2">開始</th><th rowspan="2">日予算</th>'
+    + '<th colspan="10" class="g-mon sep">今月<small>' + md(M.P.mon[0]) + '〜' + md(M.P.mon[1]) + '</small></th>'
+    + '<th colspan="3" class="g-pd sep" title="今月の数字 ÷ 今月そのキャンペーンが動いていた日数。始めた日がちがっても同じ物差しで比べられます">今月・1日あたり</th>'
+    + '<th colspan="3" class="g-l7 sep">直近7日<small>' + md(M.P.l7[0]) + '〜' + md(M.P.l7[1]) + '</small></th>'
+    + '<th colspan="3" class="g-prev sep">前月<small>' + pymL + '</small></th>'
+    + '<th colspan="2" class="g-sp sep" title="日ごとの広告費と ROAS。左が古い日、右の点が最終日。縦は行ごとに 0〜最大。マウスを乗せると数字">直近' + ACP_SPARK_DAYS + '日の推移<small>' + md(M.days14[0]) + '〜' + md(M.last) + '</small></th></tr>'
+    + '<tr><th class="sep">表示</th><th>クリック</th><th>CTR</th><th>CPC</th><th>広告費</th><th>注文</th><th>売上</th><th>CVR</th><th>ROAS</th><th>ACOS</th>'
+    + '<th class="sep">日数</th><th>広告費</th><th>売上</th>'
+    + '<th class="sep">広告費</th><th>売上</th><th>ROAS</th><th class="sep">広告費</th><th>売上</th><th>ROAS</th><th class="sep">広告費</th><th>ROAS</th></tr></thead><tbody>';
+  if (nw.length) {
+    h += '<tr class="acp-sec new"><td colspan="24">新規（始めてから ' + ACP_NEW_DAYS + ' 日以内）　' + nw.length + ' 件</td></tr>' + nw.map(rowHtml).join('') + totRow('acp-sub', '新規 計', sumOf(nw));
+    h += '<tr class="acp-sec old"><td colspan="24">既存　' + old.length + ' 件</td></tr>' + old.map(rowHtml).join('') + totRow('acp-sub', '既存 計', sumOf(old));
+  } else h += old.map(rowHtml).join('');
+  h += totRow('acp-tot', '合計', sumOf(M.rows));
+  // v5.74：商品ごとの小計（同じ商品のキャンペーンを足す。新規も既存もまぜる）
+  { const g = {}, order = []; M.rows.forEach(r => { const k = r.product || '（商品の登録なし）'; if (!g[k]) { g[k] = []; order.push(k); } g[k].push(r); });
+    const cost = k => g[k].reduce((a, r) => a + r.mon.cost, 0); order.sort((a, b) => cost(b) - cost(a));
+    if (M.rows.length > 1) h += '<tr class="acp-sec prod"><td colspan="24">商品ごとの小計（同じ商品のキャンペーンを足したもの）　' + order.length + ' 商品</td></tr>' + order.map(k => prodRow(k, g[k])).join(''); }
+  h += '</tbody></table></div>';
+  h += '<div class="acp-foot">・クリック・広告費・注文・売上は①広告データ（キャンペーン別）の数字で、全-月別データの広告と同じ元です。表示は①に無いため、③KWデータをキャンペーンごとに足しています。<br>'
+    + '・「今月・1日あたり」＝今月の数字 ÷ 日数。日数は、今月そのキャンペーンが動いていた日数です（始めた日〜最終日。止まっているものは最後に動いた日まで）。計・合計・商品ごとの小計の1日あたりは、各行の1日あたりを足したもの（いまのペース）です。<br>'
+    + '・「直近' + ACP_SPARK_DAYS + '日の推移」は日ごとの広告費（紫）と ROAS（緑）。右の点が最終日です。縦は行ごとに 0〜最大なので、線の高さは行どうしでは比べられません（形を見るためのもの）。広告費 0 の日の ROAS は線が切れます。直近の日は売上があとから増えるので、ROAS は低めに出ます。<br>'
+    + '・商品ごとの小計の「前月 → いま」は、前月の売上 ÷ 前月の日数 と、いまの1日あたりの売上の比べです。商品は、広告キャンペーンのタブに登録した商品名でまとめています。<br>'
+    + '・新規のキャンペーンの「今月」「直近7日」は、始めた日からの数字です。' + ymL + 'も前月も動きがなく、いま止まっているキャンペーンは出していません。</div></div>';
+  body.innerHTML = h;
+}
 function renderAdKwView(){
   const body = document.getElementById('adkw-body'); if (!body) return;
   const all = kwDates();
