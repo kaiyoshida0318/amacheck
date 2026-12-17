@@ -3105,7 +3105,7 @@ body.cw-on .cw-has-rest { background-image: repeating-linear-gradient(135deg, rg
     <div class="name"><span class="ama">Ama</span><span class="check">check</span></div>
   </div>
   <button class="newtab-btn" id="open-newtab" title="商品マスタ画面を新しいタブで開く"><span class="nt-ico">↗</span> 新しいタブ</button>
-  <span class="version">v5.79</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
+  <span class="version">v5.80</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
   <!-- v4.47：ヘッダーの右は ADcheck v1.1514 の決まりで3つのまとまり（ときどき使う｜毎日の作業｜表示・データ）。塗りつぶしは主役（レポート追加＝ブランドの橙）と警告（赤・光る）だけ -->
   <div class="header-right">
     <div class="hg">
@@ -9731,11 +9731,12 @@ const ACPT_MAX_MONTHS = 13;   // 出す月の数（新しい方から）
 const ACPT_METRICS = [['cost', '広告費'], ['sales', '売上'], ['roas', 'ROAS'], ['orders', '注文'], ['clicks', 'クリック'], ['cpc', 'CPC'], ['cvr', 'CVR']];
 const ACPT_COLORS = ['#7c3aed', '#0d9488', '#f59e0b', '#2563eb', '#dc2626', '#16a34a', '#db2777', '#0891b2', '#ca8a04', '#9333ea', '#475569', '#ea580c'];
 let acpT = { metric: 'roas', group: 'camp', off: {}, tot: null };   // 保存しない。v5.76：開いたときは ROAS・線は合計だけ
-function acpOpenTrend(){ acpT.metric = 'roas'; acpT.off = {}; acpT.tot = null; acpT._init = false; document.getElementById('acp-trend-modal').hidden = false; acpRenderTrend(); }
+function acpOpenTrend(){ acpT.metric = 'roas'; acpT.off = {}; acpT.tot = false; acpT._init = false; document.getElementById('acp-trend-modal').hidden = false; acpRenderTrend(); }
 function acpCloseTrend(){ document.getElementById('acp-trend-modal').hidden = true; }
 function acpTSet(k, v){ if (k === 'group' && acpT.group !== v) { acpT.off = {}; acpT._init = false; } acpT[k] = v; acpRenderTrend(); }
-function acpTToggle(i){ const S = acpRenderTrend._s; if (!S || !S.series[i]) return; const k = S.series[i].key; acpT.off[k] = !acpT.off[k]; acpRenderTrend(); }
-function acpTAll(on){ const S = acpRenderTrend._s; if (!S) return; S.series.forEach(s => { acpT.off[s.key] = !on; }); acpRenderTrend(); }   // v5.78：すべて選ぶ／すべて外す
+function acpTToggle(i){ const S = acpRenderTrend._s; if (!S) return; if (i < 0) { acpT.tot = !acpT.tot; acpRenderTrend(); return; }   // v5.80：-1＝合計の線
+  if (!S.series[i]) return; const k = S.series[i].key; acpT.off[k] = !acpT.off[k]; acpRenderTrend(); }
+function acpTAll(on){ const S = acpRenderTrend._s; if (!S) return; S.series.forEach(s => { acpT.off[s.key] = !on; }); acpT.tot = !!on; acpRenderTrend(); }   // v5.78：すべて選ぶ／すべて外す
 function acpTrendModel(){
   const ds = acpDates(); if (!ds.length) return null;
   const last = ds[ds.length - 1], firstDay = ds[0];
@@ -9772,12 +9773,14 @@ function acpRenderTrend(){
     return met === 'cost' ? a.cost : met === 'sales' ? a.sales : met === 'orders' ? a.orders : met === 'clicks' ? a.clicks : met === 'roas' ? (t.roas == null ? null : t.roas * 100) : met === 'cpc' ? t.cpc : t.cvr; };
   const fmt = v => v == null ? '—' : (met === 'cost' || met === 'sales' || met === 'cpc') ? kwYen(v) : met === 'roas' ? Math.round(v) + '%' : met === 'cvr' ? v.toFixed(1) + '%' : Math.round(v).toLocaleString();
   const axisFmt = v => (met === 'cost' || met === 'sales') ? (v >= 10000 ? '¥' + (v / 10000).toLocaleString(undefined, { maximumFractionDigits: 1 }) + '万' : '¥' + Math.round(v).toLocaleString()) : met === 'cpc' ? '¥' + Math.round(v) : (met === 'roas' || met === 'cvr') ? (+v.toFixed(1)) + '%' : Math.round(v).toLocaleString();
-  acpRenderTrend._s = { series };   // v5.78：合計の行・線はやめた
+  acpRenderTrend._s = { series };
+  const tot = T.yms.map((_, i) => { let o = null; series.forEach(s => { if (s.m[i]) o = acpAdd(o || acpZero(), s.m[i]); }); return o; });   // v5.79：合計＝表に出ている行を足したもの
   const mLabel = ym => (+ym.slice(5)) + '月', yLabel = (ym, i) => (i === 0 || ym.slice(5) === '01') ? ym.slice(0, 4) + '年' : '';
   const part = i => (i === nM - 1 && T.partLast) ? '途中 1〜' + (+T.last.slice(8)) + '日' : (i === 0 && T.partFirst) ? (+T.firstDay.slice(8)) + '日〜' : '';
   // --- グラフ
   const W = 1480, H = 360, L = 74, R = 56, Tp = 16, B = 46;
   const lines = series.filter(s => !acpT.off[s.key]).map(s => ({ name: s.name, color: s.color, v: s.m.map(val), dash: '' }));
+  if (acpT.tot) lines.push({ name: '合計', color: '#111827', v: tot.map(val), dash: '6 4' });   // v5.80：合計の線（黒の点線）。札で出す／外す
   let mx = 0; lines.forEach(l => l.v.forEach(v => { if (v != null && v > mx) mx = v; }));
   const nice = x => { if (!(x > 0)) return 1; const p = Math.pow(10, Math.floor(Math.log10(x))), f = x / p; return (f <= 1 ? 1 : f <= 1.5 ? 1.5 : f <= 2 ? 2 : f <= 3 ? 3 : f <= 4 ? 4 : f <= 5 ? 5 : f <= 6 ? 6 : f <= 8 ? 8 : 10) * p; };
   const top = nice(mx), X = i => L + (nM > 1 ? i / (nM - 1) : 0.5) * (W - L - R), Y = v => H - B - (v / top) * (H - Tp - B);
@@ -9796,6 +9799,7 @@ function acpRenderTrend(){
   let h = '<div class="acpt-bar"><span class="acpt-lbl">見る数字</span>' + seg('metric', ACPT_METRICS) + '<span class="acpt-lbl">まとめ方</span>' + seg('group', [['camp', 'キャンペーンごと'], ['prod', '商品ごと']]) + '</div>';
   h += '<div class="acpt-chips"><span class="acpt-lbl">グラフに出す</span>'
     + series.map((s, i) => '<button class="acpt-chip' + (acpT.off[s.key] ? '' : ' on') + '" style="--cc:' + s.color + '" onclick="acpTToggle(' + i + ')" title="' + escapeHtml(s.name) + '（押すと、グラフに出す／外す）"><span class="dot"></span><span class="nm">' + escapeHtml(s.name) + '</span></button>').join('')
+    + '<button class="acpt-chip' + (acpT.tot ? ' on' : '') + '" style="--cc:#111827" onclick="acpTToggle(-1)" title="合計（表に出ている行を足したもの。押すと、グラフに出す／外す）"><span class="dot"></span><span class="nm">合計</span></button>'
     + '<button class="acpt-chip-all" onclick="acpTAll(true)">すべて選ぶ</button><button class="acpt-chip-all" onclick="acpTAll(false)">すべて外す</button></div>';
   h += '<div class="acpt-chart">' + chart + '</div>';
   const th = T.yms.map((ym, i) => '<th class="' + (i === nM - 1 ? 'cur' : '') + '">' + ((i === 0 || ym.slice(5) === '01') ? ym.slice(2, 4) + '/' : '') + mLabel(ym) + (part(i) ? '<small>' + part(i) + '</small>' : '') + '</th>').join('');
@@ -9803,7 +9807,7 @@ function acpRenderTrend(){
   h += '<div class="acpt-wrap"><table class="acpt-table" data-cw-off="1"><thead><tr><th style="text-align:left !important">' + (acpT.group === 'prod' ? '商品' : 'キャンペーン') + '</th>' + th + '</tr></thead><tbody>'
     + series.map((s, i) => '<tr class="acpt-row"><td class="acpt-n"><span class="acpt-sw" style="background:' + s.color + '"></span>'
       + (s.isNew ? '<span class="acp-new">新規</span>' : '') + escapeHtml(s.name) + '<span class="acp-sub">' + escapeHtml(s.sub) + '</span></td>' + tds(s.m) + '</tr>').join('')
-    + '<tr class="acpt-tot"><td class="acpt-n">合計</td>' + tds(T.yms.map((_, i) => { let o = null; series.forEach(s => { if (s.m[i]) o = acpAdd(o || acpZero(), s.m[i]); }); return o; })) + '</tr>'   // v5.79：合計＝表に出ている行を足したもの（グラフには出さない）
+    + '<tr class="acpt-tot"><td class="acpt-n"><span class="acpt-sw" style="background:#111827"></span>合計</td>' + tds(tot) + '</tr>'
     + '</tbody></table></div>';
   h += '<div class="acp-foot">・数字は①広告データ（キャンペーン別・日別）を月ごとに足したものです。全-広告別データの表と同じ元です。<br>'
     + '・「途中」の月は、その日までの数字です（グラフでは白抜きの点）。ほかの月とそのまま比べると少なく見えます。ROAS・CPC・CVR は途中の月でも比べられますが、直近の日は売上があとから増えるので、ROAS は低めに出ます。<br>'
