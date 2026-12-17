@@ -2685,11 +2685,20 @@
   table.acpt-table thead th small { display: block; font-weight: 500; color: #b45309; font-size: 11px; }
   table.acpt-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
   table.acpt-table td.cur, table.acpt-table th.cur { background: #faf5ff; }
-  table.acpt-table td.acpt-n { text-align: left; font-weight: 600; cursor: pointer; max-width: 330px; overflow: hidden; text-overflow: ellipsis; }
+  table.acpt-table td.acpt-n { text-align: left; font-weight: 600; max-width: 330px; overflow: hidden; text-overflow: ellipsis; }
   table.acpt-table td.acpt-n .acp-sub { display: inline; font-weight: 400; font-size: 11.5px; color: var(--text-tertiary); margin-left: 8px; }
-  table.acpt-table tr.off td { color: #b6bec9; } table.acpt-table tr.off .acpt-sw { background: #e2e8f0 !important; }
+  /* v5.78：グラフに出す線は、グラフの上の名前の札（チップ）で選ぶ。表の行はいつも濃い字 */
+  .acpt-chips { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .acpt-chips .acpt-lbl { font-size: 12.5px; color: var(--text-tertiary); margin-right: 2px; }
+  .acpt-chip { display: inline-flex; align-items: center; gap: 7px; border: 1.5px solid var(--border); background: #fff; color: var(--text-secondary); border-radius: 999px; padding: 5px 12px 5px 9px; font-size: 13px; font-weight: 600; cursor: pointer; max-width: 340px; }
+  .acpt-chip .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .acpt-chip .dot { flex: none; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--cc); background: #fff; }
+  .acpt-chip:hover { border-color: var(--cc); }
+  .acpt-chip.on { border-color: var(--cc); background: var(--cc); color: #fff; }
+  .acpt-chip.on .dot { background: #fff; border-color: #fff; }
+  .acpt-chip-all { border: 0; background: none; color: #6d28d9; font-size: 12.5px; font-weight: 600; cursor: pointer; padding: 4px 4px; text-decoration: underline; }
   table.acpt-table tr.acpt-row:hover td { background: #faf5ff; }
-  table.acpt-table tr.acpt-tot td { background: #f3e8ff; font-weight: 700; border-top: 2px solid #c4b5fd; }
+  table.acpt-table tr.acpt-tot td { background: #f3e8ff; font-weight: 700; border-top: 2px solid #c4b5fd; }   /* v5.79：合計の行（表だけ） */
   .acpt-sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 8px; vertical-align: -1px; }
   .acp-foot { margin-top: 10px; font-size: 12px; color: var(--text-tertiary); line-height: 1.7; }
   .tab[data-tab="pl"] svg { color: var(--amber); }
@@ -3096,7 +3105,7 @@ body.cw-on .cw-has-rest { background-image: repeating-linear-gradient(135deg, rg
     <div class="name"><span class="ama">Ama</span><span class="check">check</span></div>
   </div>
   <button class="newtab-btn" id="open-newtab" title="商品マスタ画面を新しいタブで開く"><span class="nt-ico">↗</span> 新しいタブ</button>
-  <span class="version">v5.75</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
+  <span class="version">v5.79</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
   <!-- v4.47：ヘッダーの右は ADcheck v1.1514 の決まりで3つのまとまり（ときどき使う｜毎日の作業｜表示・データ）。塗りつぶしは主役（レポート追加＝ブランドの橙）と警告（赤・光る）だけ -->
   <div class="header-right">
     <div class="hg">
@@ -3963,7 +3972,7 @@ body.cw-on .cw-has-rest { background-image: repeating-linear-gradient(135deg, rg
   <div class="modal adg-modal" style="max-width:1560px;">
     <div class="adg-head">
       <div><h3>📈 キャンペーンごとの月別の推移</h3>
-        <div class="sub" style="margin-bottom:0;">月ごとの数字を、グラフと表で。表の行を押すと、その線を出したり消したりできます。</div></div>
+        <div class="sub" style="margin-bottom:0;">月ごとの数字を、グラフと表で。グラフの上の名前を押すと、その線が出ます（もう一度押すと外れます）。</div></div>
       <button class="icon-btn" onclick="acpCloseTrend()" title="閉じる" aria-label="閉じる"><svg class="icn"><use href="#i-x"/></svg></button>
     </div>
     <div id="acp-trend-body"></div>
@@ -9721,21 +9730,23 @@ function acpModel(){
 const ACPT_MAX_MONTHS = 13;   // 出す月の数（新しい方から）
 const ACPT_METRICS = [['cost', '広告費'], ['sales', '売上'], ['roas', 'ROAS'], ['orders', '注文'], ['clicks', 'クリック'], ['cpc', 'CPC'], ['cvr', 'CVR']];
 const ACPT_COLORS = ['#7c3aed', '#0d9488', '#f59e0b', '#2563eb', '#dc2626', '#16a34a', '#db2777', '#0891b2', '#ca8a04', '#9333ea', '#475569', '#ea580c'];
-let acpT = { metric: 'cost', group: 'camp', off: {}, tot: null };   // 保存しない
-function acpOpenTrend(){ acpT.off = {}; acpT.tot = null; acpT._init = false; document.getElementById('acp-trend-modal').hidden = false; acpRenderTrend(); }
+let acpT = { metric: 'roas', group: 'camp', off: {}, tot: null };   // 保存しない。v5.76：開いたときは ROAS・線は合計だけ
+function acpOpenTrend(){ acpT.metric = 'roas'; acpT.off = {}; acpT.tot = null; acpT._init = false; document.getElementById('acp-trend-modal').hidden = false; acpRenderTrend(); }
 function acpCloseTrend(){ document.getElementById('acp-trend-modal').hidden = true; }
-function acpTSet(k, v){ if (k === 'group' && acpT.group !== v) { acpT.off = {}; acpT._init = false; } if (k === 'metric') acpT.tot = null; acpT[k] = v; acpRenderTrend(); }
-function acpTToggle(i){ const S = acpRenderTrend._s; if (!S) return; if (i < 0) { acpT.tot = !S.totOn; } else { const k = S.series[i].key; acpT.off[k] = !acpT.off[k]; } acpRenderTrend(); }
+function acpTSet(k, v){ if (k === 'group' && acpT.group !== v) { acpT.off = {}; acpT._init = false; } acpT[k] = v; acpRenderTrend(); }
+function acpTToggle(i){ const S = acpRenderTrend._s; if (!S || !S.series[i]) return; const k = S.series[i].key; acpT.off[k] = !acpT.off[k]; acpRenderTrend(); }
+function acpTAll(on){ const S = acpRenderTrend._s; if (!S) return; S.series.forEach(s => { acpT.off[s.key] = !on; }); acpRenderTrend(); }   // v5.78：すべて選ぶ／すべて外す
 function acpTrendModel(){
   const ds = acpDates(); if (!ds.length) return null;
   const last = ds[ds.length - 1], firstDay = ds[0];
-  const mm = {}, info = {}, firstSeen = {};
+  const mm = {}, info = {}, firstSeen = {}, lastSeenT = {};
   ds.forEach(d => { const ym = d.slice(0, 7), o = mm[ym] || (mm[ym] = {}); adCampData[d].forEach(c => { if (!c || !c.name) return; const n = String(c.name).trim();
-    const a = o[n] || (o[n] = acpZero()); a.clicks += +c.clicks || 0; a.cost += +c.cost || 0; a.orders += +c.orders || 0; a.sales += +c.sales || 0; info[n] = c; if (!firstSeen[n]) firstSeen[n] = d; }); });
+    const a = o[n] || (o[n] = acpZero()); a.clicks += +c.clicks || 0; a.cost += +c.cost || 0; a.orders += +c.orders || 0; a.sales += +c.sales || 0; info[n] = c; lastSeenT[n] = d; if (!firstSeen[n]) firstSeen[n] = d; }); });
   const yms = Object.keys(mm).sort().slice(-ACPT_MAX_MONTHS);
   const reg = {}; (adCampaigns || []).forEach(c => { [c.name].concat(c.aliases || []).forEach(n => { if (n) reg[String(n).trim()] = c; }); });
-  const camps = Object.keys(info).map(n => { const r = reg[n], c = info[n];
-    return { name: n, type: String(c.platform || '').toUpperCase(), product: (r && typeof campProduct === 'function' ? campProduct(r) : '') || c.product || '',
+  const camps = Object.keys(info).map(n => { const r = reg[n], c = info[n], st = String(c.state || '').trim();
+    return { on: lastSeenT[n] === last && (!st || st === '有効' || st === '配信中' || /ENABLED/i.test(st)),   // v5.77：いま動いているか（全-広告別データの表と同じ決め方）
+      name: n, type: String(c.platform || '').toUpperCase(), product: (r && typeof campProduct === 'function' ? campProduct(r) : '') || c.product || '',
       isNew: firstSeen[n] > firstDay && (Math.round((new Date(last + 'T00:00:00') - new Date(firstSeen[n] + 'T00:00:00')) / 86400000) + 1) <= ACP_NEW_DAYS,
       m: yms.map(ym => mm[ym][n] || null) }; }).filter(c => c.m.some(a => a && (a.cost > 0 || a.sales > 0)));
   const lastYm = last.slice(0, 7), partLast = (+last.slice(8)) < daysInMonth(lastYm), partFirst = firstDay.slice(0, 7) === yms[0] && (+firstDay.slice(8)) > 1;
@@ -9749,27 +9760,24 @@ function acpRenderTrend(){
   // 並べる単位（キャンペーンごと／商品ごと）
   let series;
   if (acpT.group === 'prod') { const g = {}, order = [];
-    T.camps.forEach(c => { const k = c.product || '（商品の登録なし）'; if (!g[k]) { g[k] = { key: 'p:' + k, name: k, sub: '', n: 0, m: T.yms.map(() => null) }; order.push(k); } g[k].n++;
+    T.camps.forEach(c => { const k = c.product || '（商品の登録なし）'; if (!g[k]) { g[k] = { key: 'p:' + k, name: k, sub: '', n: 0, nOn: 0, m: T.yms.map(() => null) }; order.push(k); } g[k].n++; if (c.on) g[k].nOn++;
       c.m.forEach((a, i) => { if (!a) return; g[k].m[i] = acpAdd(g[k].m[i] || acpZero(), a); }); });
-    series = order.map(k => { g[k].sub = g[k].n + ' 件'; return g[k]; });
-  } else series = T.camps.map(c => ({ key: 'c:' + c.name, name: c.name, sub: [c.type, c.product].filter(Boolean).join('・'), isNew: c.isNew, m: c.m }));
+    series = order.filter(k => g[k].nOn > 0).map(k => { g[k].sub = g[k].nOn + ' 件' + (g[k].n > g[k].nOn ? '（ほかに停止 ' + (g[k].n - g[k].nOn) + ' 件ぶんも足している）' : ''); return g[k]; });   // v5.77：動いているキャンペーンが1つも無い商品は出さない
+  } else series = T.camps.filter(c => c.on).map(c => ({ key: 'c:' + c.name, name: c.name, sub: [c.type, c.product].filter(Boolean).join('・'), isNew: c.isNew, m: c.m }));
   const costOf = (s, i) => (s.m[i] ? s.m[i].cost : 0);
   series.sort((a, b) => (costOf(b, nM - 1) - costOf(a, nM - 1)) || (b.m.reduce((t, a) => t + (a ? a.cost : 0), 0) - a.m.reduce((t, x) => t + (x ? x.cost : 0), 0)) || a.name.localeCompare(b.name, 'ja'));
   series.forEach((s, i) => { s.color = ACPT_COLORS[i % ACPT_COLORS.length]; });
-  if (!acpT._init) { acpT._init = true; series.forEach((s, i) => { if (i >= 10) acpT.off[s.key] = true; }); }   // 線が多いときは、広告費の大きい10本だけ出しておく
-  const tot = T.yms.map((_, i) => { let o = null; series.forEach(s => { if (s.m[i]) o = acpAdd(o || acpZero(), s.m[i]); }); return o; });
+  if (!acpT._init) { acpT._init = true; series.forEach(s => { acpT.off[s.key] = true; }); }   // v5.76：最初はキャンペーン（商品）の線を1本も出さない。行を押すと出る
   const val = a => { if (!a) return null; const t = kwDerive(Object.assign({}, a));
     return met === 'cost' ? a.cost : met === 'sales' ? a.sales : met === 'orders' ? a.orders : met === 'clicks' ? a.clicks : met === 'roas' ? (t.roas == null ? null : t.roas * 100) : met === 'cpc' ? t.cpc : t.cvr; };
   const fmt = v => v == null ? '—' : (met === 'cost' || met === 'sales' || met === 'cpc') ? kwYen(v) : met === 'roas' ? Math.round(v) + '%' : met === 'cvr' ? v.toFixed(1) + '%' : Math.round(v).toLocaleString();
   const axisFmt = v => (met === 'cost' || met === 'sales') ? (v >= 10000 ? '¥' + (v / 10000).toLocaleString(undefined, { maximumFractionDigits: 1 }) + '万' : '¥' + Math.round(v).toLocaleString()) : met === 'cpc' ? '¥' + Math.round(v) : (met === 'roas' || met === 'cvr') ? (+v.toFixed(1)) + '%' : Math.round(v).toLocaleString();
-  const totOn = acpT.tot == null ? ratio : acpT.tot;
-  acpRenderTrend._s = { series, totOn };
+  acpRenderTrend._s = { series };   // v5.78：合計の行・線はやめた
   const mLabel = ym => (+ym.slice(5)) + '月', yLabel = (ym, i) => (i === 0 || ym.slice(5) === '01') ? ym.slice(0, 4) + '年' : '';
   const part = i => (i === nM - 1 && T.partLast) ? '途中 1〜' + (+T.last.slice(8)) + '日' : (i === 0 && T.partFirst) ? (+T.firstDay.slice(8)) + '日〜' : '';
   // --- グラフ
   const W = 1480, H = 360, L = 74, R = 56, Tp = 16, B = 46;
   const lines = series.filter(s => !acpT.off[s.key]).map(s => ({ name: s.name, color: s.color, v: s.m.map(val), dash: '' }));
-  if (totOn) lines.push({ name: '合計', color: '#111827', v: tot.map(val), dash: '6 4' });
   let mx = 0; lines.forEach(l => l.v.forEach(v => { if (v != null && v > mx) mx = v; }));
   const nice = x => { if (!(x > 0)) return 1; const p = Math.pow(10, Math.floor(Math.log10(x))), f = x / p; return (f <= 1 ? 1 : f <= 1.5 ? 1.5 : f <= 2 ? 2 : f <= 3 ? 3 : f <= 4 ? 4 : f <= 5 ? 5 : f <= 6 ? 6 : f <= 8 ? 8 : 10) * p; };
   const top = nice(mx), X = i => L + (nM > 1 ? i / (nM - 1) : 0.5) * (W - L - R), Y = v => H - B - (v / top) * (H - Tp - B);
@@ -9782,19 +9790,25 @@ function acpRenderTrend(){
     g += '<path d="' + d + '" fill="none" stroke="' + l.color + '" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"' + (l.dash ? ' stroke-dasharray="' + l.dash + '"' : '') + '/>';
     l.v.forEach((v, i) => { if (v == null) return; const hollow = !!part(i);
       g += '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(v).toFixed(1) + '" r="4" fill="' + (hollow ? '#fff' : l.color) + '" stroke="' + l.color + '" stroke-width="2"><title>' + escapeHtml(l.name) + '　' + T.yms[i].replace('-', '/') + (hollow ? '（' + part(i) + '）' : '') + '　' + fmt(v) + '</title></circle>'; }); });
-  const chart = lines.length ? '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img">' + g + '</svg>' : '<div class="empty-state" style="padding:40px 0;">線がありません。下の表の行を押すと、線が出ます。</div>';
+  const chart = lines.length ? '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img">' + g + '</svg>' : '<div class="empty-state" style="padding:40px 0;">上の名前を押すと、その線が出ます。</div>';
   // --- 表
   const seg = (k, list) => '<span class="acpt-seg">' + list.map(([v, t]) => '<button class="' + (acpT[k] === v ? 'on' : '') + '" onclick="acpTSet(\'' + k + '\',\'' + v + '\')">' + t + '</button>').join('') + '</span>';
   let h = '<div class="acpt-bar"><span class="acpt-lbl">見る数字</span>' + seg('metric', ACPT_METRICS) + '<span class="acpt-lbl">まとめ方</span>' + seg('group', [['camp', 'キャンペーンごと'], ['prod', '商品ごと']]) + '</div>';
+  h += '<div class="acpt-chips"><span class="acpt-lbl">グラフに出す</span>'
+    + series.map((s, i) => '<button class="acpt-chip' + (acpT.off[s.key] ? '' : ' on') + '" style="--cc:' + s.color + '" onclick="acpTToggle(' + i + ')" title="' + escapeHtml(s.name) + '（押すと、グラフに出す／外す）"><span class="dot"></span><span class="nm">' + escapeHtml(s.name) + '</span></button>').join('')
+    + '<button class="acpt-chip-all" onclick="acpTAll(true)">すべて選ぶ</button><button class="acpt-chip-all" onclick="acpTAll(false)">すべて外す</button></div>';
   h += '<div class="acpt-chart">' + chart + '</div>';
   const th = T.yms.map((ym, i) => '<th class="' + (i === nM - 1 ? 'cur' : '') + '">' + ((i === 0 || ym.slice(5) === '01') ? ym.slice(2, 4) + '/' : '') + mLabel(ym) + (part(i) ? '<small>' + part(i) + '</small>' : '') + '</th>').join('');
   const tds = arr => arr.map((a, i) => '<td class="num' + (i === nM - 1 ? ' cur' : '') + '">' + fmt(val(a)) + '</td>').join('');
   h += '<div class="acpt-wrap"><table class="acpt-table" data-cw-off="1"><thead><tr><th style="text-align:left !important">' + (acpT.group === 'prod' ? '商品' : 'キャンペーン') + '</th>' + th + '</tr></thead><tbody>'
-    + series.map((s, i) => '<tr class="acpt-row' + (acpT.off[s.key] ? ' off' : '') + '"><td class="acpt-n" onclick="acpTToggle(' + i + ')" title="押すと、グラフの線を出す／消す"><span class="acpt-sw" style="background:' + s.color + '"></span>'
+    + series.map((s, i) => '<tr class="acpt-row"><td class="acpt-n"><span class="acpt-sw" style="background:' + s.color + '"></span>'
       + (s.isNew ? '<span class="acp-new">新規</span>' : '') + escapeHtml(s.name) + '<span class="acp-sub">' + escapeHtml(s.sub) + '</span></td>' + tds(s.m) + '</tr>').join('')
-    + '<tr class="acpt-tot' + (totOn ? '' : ' off') + '"><td class="acpt-n" onclick="acpTToggle(-1)" title="押すと、グラフの合計の線を出す／消す"><span class="acpt-sw" style="background:#111827"></span>合計</td>' + tds(tot) + '</tr></tbody></table></div>';
+    + '<tr class="acpt-tot"><td class="acpt-n">合計</td>' + tds(T.yms.map((_, i) => { let o = null; series.forEach(s => { if (s.m[i]) o = acpAdd(o || acpZero(), s.m[i]); }); return o; })) + '</tr>'   // v5.79：合計＝表に出ている行を足したもの（グラフには出さない）
+    + '</tbody></table></div>';
   h += '<div class="acp-foot">・数字は①広告データ（キャンペーン別・日別）を月ごとに足したものです。全-広告別データの表と同じ元です。<br>'
     + '・「途中」の月は、その日までの数字です（グラフでは白抜きの点）。ほかの月とそのまま比べると少なく見えます。ROAS・CPC・CVR は途中の月でも比べられますが、直近の日は売上があとから増えるので、ROAS は低めに出ます。<br>'
+    + '・いま止まっているキャンペーンの行は出していません（商品ごとは、動いているキャンペーンが1つも無い商品を出していません）。商品ごとの行には、その商品の止まっているキャンペーンの過去の数字が入っています。<br>'
+    + '・合計は、表に出ている行を足したものです（ROAS・CPC・CVR は足した数字から計算）。止まっているキャンペーンの行を出していないので、「キャンペーンごと」の過去の月の合計は、その月の広告全体より少ないことがあります。<br>'
     + '・「—」＝その月にそのキャンペーンのデータが無い（まだ始めていない・もう出てこない）。新しい方から ' + ACPT_MAX_MONTHS + ' か月ぶんを出しています。</div>';
   body.innerHTML = h;
 }
