@@ -2668,7 +2668,9 @@
   table.acp-table tr.acp-prod td.acp-n .acp-sub { font-weight: 500; font-size: 12px; color: #475569; }
   table.acp-table tr.acp-prod td.acp-n .acp-sub b.up { color: #15803d; } table.acp-table tr.acp-prod td.acp-n .acp-sub b.dn { color: #b91c1c; }
   /* v5.75：月別の推移（モーダル） */
-  .acp-head .acpt-open { margin-left: auto; font-weight: 700; }
+  .acp-head { align-items: center; }
+  .acp-head .acpt-open { order: -1; border: 0; background: #7c3aed; color: #fff; font-size: 14.5px; font-weight: 700; padding: 9px 18px; border-radius: 9px; cursor: pointer; box-shadow: 0 2px 6px rgba(124,58,237,.35); white-space: nowrap; }   /* v5.82：はっきりしたボタンに（左端・紫の塗り） */
+  .acp-head .acpt-open:hover { background: #6d28d9; box-shadow: 0 3px 10px rgba(124,58,237,.45); }
   .acpt-bar { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-bottom: 10px; }
   .acpt-seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
   .acpt-seg button { border: 0; background: #fff; padding: 6px 12px; font-size: 13px; font-weight: 600; color: var(--text-secondary); cursor: pointer; border-left: 1px solid var(--border); }
@@ -3101,7 +3103,7 @@ body.cw-on .cw-has-rest { background-image: repeating-linear-gradient(135deg, rg
     <div class="name"><span class="ama">Ama</span><span class="check">check</span></div>
   </div>
   <button class="newtab-btn" id="open-newtab" title="商品マスタ画面を新しいタブで開く"><span class="nt-ico">↗</span> 新しいタブ</button>
-  <span class="version">v5.81</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
+  <span class="version">v5.82</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
   <!-- v4.47：ヘッダーの右は ADcheck v1.1514 の決まりで3つのまとまり（ときどき使う｜毎日の作業｜表示・データ）。塗りつぶしは主役（レポート追加＝ブランドの橙）と警告（赤・光る）だけ -->
   <div class="header-right">
     <div class="hg">
@@ -9848,7 +9850,7 @@ function renderAdCampView(){
   const nw = M.rows.filter(r => r.isNew), old = M.rows.filter(r => !r.isNew);
   const ymL = (+M.ym.slice(5)) + '月', pymL = (+M.pym.slice(5)) + '月';
   let h = '<div class="master-card"><div class="acp-head"><span class="acp-note">データは ' + md(M.last) + ' まで。行をクリックすると、そのキャンペーンの KW-日月別データ を開きます。</span>'
-    + '<button class="ghost acpt-open" onclick="acpOpenTrend()" title="キャンペーンごとの数字を、月ごとに並べたグラフと表で見る">📈 月別の推移</button></div>';
+    + '<button class="acpt-open" onclick="acpOpenTrend()" title="キャンペーンごとの数字を、月ごとに並べたグラフと表で見る">📈 月別の推移</button></div>';
   h += '<div class="acp-wrap"><table class="acp-table" data-cw-off="1"><thead>'
     + '<tr class="acp-g"><th rowspan="2">キャンペーン</th><th rowspan="2">開始</th><th rowspan="2">日予算</th>'
     + '<th colspan="10" class="g-mon sep">今月<small>' + md(M.P.mon[0]) + '〜' + md(M.P.mon[1]) + '</small></th>'
