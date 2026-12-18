@@ -3107,7 +3107,7 @@ body.cw-on .cw-has-rest { background-image: repeating-linear-gradient(135deg, rg
     <div class="name"><span class="ama">Ama</span><span class="check">check</span></div>
   </div>
   <button class="newtab-btn" id="open-newtab" title="商品マスタ画面を新しいタブで開く"><span class="nt-ico">↗</span> 新しいタブ</button>
-  <span class="version">v5.85</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
+  <span class="version">v5.87</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
   <!-- v4.47：ヘッダーの右は ADcheck v1.1514 の決まりで3つのまとまり（ときどき使う｜毎日の作業｜表示・データ）。塗りつぶしは主役（レポート追加＝ブランドの橙）と警告（赤・光る）だけ -->
   <div class="header-right">
     <div class="hg">
@@ -5102,8 +5102,8 @@ const CAMP_URL_DEFAULTS = {   // v3.20：広告グループのターゲティン
   '【SB】耐火バッグ-動画-KW': 'https://advertising-japan.amazon.com/cm/sb/campaigns/A0845429323S94OSSQHJU/ad-groups/A03203352LXXNF8ZN7K29/targeting?entityId=ENTITY15N4IW58E6FGF',
   '23-05-耐火バッグ-kw': 'https://advertising-japan.amazon.com/cm/sp/campaigns/A07766381NLEGRFQQ1NRQ/ad-groups/A07843213TEBHTEX9DBLK/targeting?entityId=ENTITY15N4IW58E6FGF',
   '23-05-耐火バッグ-商品': 'https://advertising-japan.amazon.com/cm/sp/campaigns/A01578201KUAR9J2CODWR/ad-groups/A07361811SKU4A2MJ57DJ/targeting?entityId=ENTITY15N4IW58E6FGF',
-  '【SP】耐火バッグ-SMセット-KW': 'https://advertising-japan.amazon.com/campaign-manager/all-campaigns',   // v5.84：新規の2件（どちらもキャンペーン一覧のページ）
-  '【SP】耐火バッグ-L単品-KW': 'https://advertising-japan.amazon.com/campaign-manager/all-campaigns'
+  '【SP】耐火バッグ-SMセット-KW': 'https://advertising-japan.amazon.com/cm/sp/campaigns/A0188307241MU59Z8UKR9/ad-groups/A05516613UQNXBNYDGHEP/targeting?entityId=ENTITY15N4IW58E6FGF',   // v5.87：キャンペーンのターゲティングのページへ（v5.84 は一覧のページだった）
+  '【SP】耐火バッグ-L単品-KW': 'https://advertising-japan.amazon.com/cm/sp/campaigns/A01805513FL70PBYUWYC2/ad-groups/A02429822KR4SBO5ZCM19/targeting?entityId=ENTITY15N4IW58E6FGF'   // v5.86：キャンペーンのターゲティングのページへ（v5.84 は一覧のページだった）
 };
 // v5.84：あとから足した既定のURL。保存済みのURL一覧にまだ無いときだけ、1回だけ足す（目印 CAMP_URL_ADDED_KEY。自分で登録・変更・消したものはそのまま）
 const CAMP_URL_ADDED = ['【SP】耐火バッグ-SMセット-KW', '【SP】耐火バッグ-L単品-KW'], CAMP_URL_ADDED_KEY = '__added_v584';
@@ -5112,7 +5112,9 @@ const CAMP_URL_OLD = {
   '【SB】耐火バッグ-商品コレ-KW': 'https://advertising-japan.amazon.com/cm/sb/campaigns/A00578012DSFUZ1DX6ADX?entityId=ENTITY15N4IW58E6FGF',
   '【SB】耐火バッグ-動画-KW': 'https://advertising-japan.amazon.com/cm/sb/campaigns/A0845429323S94OSSQHJU/ad-groups?entityId=ENTITY15N4IW58E6FGF',
   '23-05-耐火バッグ-kw': 'https://advertising-japan.amazon.com/cm/sp/campaigns/A07766381NLEGRFQQ1NRQ?entityId=ENTITY15N4IW58E6FGF',
-  '23-05-耐火バッグ-商品': 'https://advertising-japan.amazon.com/cm/sp/campaigns/A01578201KUAR9J2CODWR?entityId=ENTITY15N4IW58E6FGF'
+  '23-05-耐火バッグ-商品': 'https://advertising-japan.amazon.com/cm/sp/campaigns/A01578201KUAR9J2CODWR?entityId=ENTITY15N4IW58E6FGF',
+  '【SP】耐火バッグ-L単品-KW': 'https://advertising-japan.amazon.com/campaign-manager/all-campaigns',   // v5.86：v5.84 で入れた一覧のページのURLが保存されていたら、上のURLへ置き換える
+  '【SP】耐火バッグ-SMセット-KW': 'https://advertising-japan.amazon.com/campaign-manager/all-campaigns'   // v5.87：同じく
 };
 function saveCampUrls(){ return persistKey(STORAGE_CAMPURL, campUrls); }
 function campUrlOf(name){ const u = campUrls && campUrls[String(name || '').trim()]; return (typeof u === 'string' && /^https:\/\//i.test(u)) ? u : ''; }
