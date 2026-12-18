@@ -3107,7 +3107,7 @@ body.cw-on .cw-has-rest { background-image: repeating-linear-gradient(135deg, rg
     <div class="name"><span class="ama">Ama</span><span class="check">check</span></div>
   </div>
   <button class="newtab-btn" id="open-newtab" title="商品マスタ画面を新しいタブで開く"><span class="nt-ico">↗</span> 新しいタブ</button>
-  <span class="version">v5.87</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
+  <span class="version">v5.88</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
   <!-- v4.47：ヘッダーの右は ADcheck v1.1514 の決まりで3つのまとまり（ときどき使う｜毎日の作業｜表示・データ）。塗りつぶしは主役（レポート追加＝ブランドの橙）と警告（赤・光る）だけ -->
   <div class="header-right">
     <div class="hg">
@@ -3974,7 +3974,7 @@ body.cw-on .cw-has-rest { background-image: repeating-linear-gradient(135deg, rg
   <div class="modal adg-modal" style="max-width:1560px;">
     <div class="adg-head">
       <div><h3>📈 キャンペーンごとの月別の推移</h3>
-        <div class="sub" style="margin-bottom:0;">月ごとの数字を、グラフと表で。下の表の左の■を押すと、その線がグラフに出ます（もう一度押すと外れます）。</div></div>
+        <div class="sub" style="margin-bottom:0;">月ごとの数字を、グラフと表で。下の表の左の■を押すと、その線がグラフに出ます（もう一度押すと外れます）。最初は全部出ています。</div></div>
       <button class="icon-btn" onclick="acpCloseTrend()" title="閉じる" aria-label="閉じる"><svg class="icn"><use href="#i-x"/></svg></button>
     </div>
     <div id="acp-trend-body"></div>
@@ -9671,6 +9671,8 @@ const kwJudge = j => j === 'hi' ? '<span class="kw-dot hi" title="ROAS 300%以�
 //  数字（クリック・広告費・注文・売上）＝①のキャンペーン別・日別（adCampData。全-月別データと同じ元）
 //  表示（インプレッション）＝①に無いので、③KWデータ（adKwData）をキャンペーンごとに足したもの
 const ACP_NEW_DAYS = 30;   // 最初に出てきた日からこの日数までを「新規」とする
+// v5.88：広告の種類で並べる順（SP → SB → SD → そのほか）。①の platform が空なら、名前の【SP】【SB】から読む
+function acpTypeRank(type, name){ let t = String(type || '').toUpperCase(); if (!t) { const m = /【\s*(SP|SB|SD)\s*】/i.exec(String(name || '')); t = m ? m[1].toUpperCase() : ''; } return t === 'SP' ? 0 : t === 'SB' ? 1 : t === 'SD' ? 2 : 3; }
 const ACP_SPARK_DAYS = 14; // 小さな折れ線に出す日数（v5.74）
 // v5.74：小さな折れ線。vals＝日ごとの数字（null＝その日はデータなし＝線を切る）。縦は 0〜その行の最大
 function acpSpark(vals, color, days, fmt){
@@ -9732,7 +9734,7 @@ function acpModel(){
       product: (r && typeof campProduct === 'function' ? campProduct(r) : '') || c.product || '', type: String(c.platform || '').toUpperCase(), registered: !!r,
       mon: mon || acpZero(), l7: l7 || acpZero(), prev: prev || acpZero() });
   });
-  rows.sort((a, b) => (b.mon.cost - a.mon.cost) || (b.prev.cost - a.prev.cost) || a.name.localeCompare(b.name, 'ja'));
+  rows.sort((a, b) => (acpTypeRank(a.type, a.name) - acpTypeRank(b.type, b.name)) || (b.mon.cost - a.mon.cost) || (b.prev.cost - a.prev.cost) || a.name.localeCompare(b.name, 'ja'));   // v5.88：SP → SB の順にまとめ、その中は今月の広告費の大きい順
   return { last, ym, pym, P, rows, days14 };
 }
 // ===== v5.75：月別の推移（モーダル）。キャンペーンごと／商品ごとの数字を月ごとに。グラフ（SVG・自前）＋下に表 =====
@@ -9740,9 +9742,9 @@ const ACPT_MAX_MONTHS = 13;   // 出す月の数（新しい方から）
 const ACPT_METRICS = [['cost', '広告費'], ['sales', '売上'], ['roas', 'ROAS'], ['orders', '注文'], ['clicks', 'クリック'], ['cpc', 'CPC'], ['cvr', 'CVR']];
 const ACPT_COLORS = ['#7c3aed', '#0d9488', '#f59e0b', '#2563eb', '#dc2626', '#16a34a', '#db2777', '#0891b2', '#ca8a04', '#9333ea', '#475569', '#ea580c'];
 let acpT = { metric: 'roas', group: 'camp', off: {}, tot: null };   // 保存しない。v5.76：開いたときは ROAS・線は合計だけ
-function acpOpenTrend(){ acpT.metric = 'roas'; acpT.off = {}; acpT.tot = false; acpT._init = false; document.getElementById('acp-trend-modal').hidden = false; acpRenderTrend(); }
+function acpOpenTrend(){ acpT.metric = 'roas'; acpT.off = {}; acpT.tot = true; acpT._init = false; document.getElementById('acp-trend-modal').hidden = false; acpRenderTrend(); }
 function acpCloseTrend(){ document.getElementById('acp-trend-modal').hidden = true; }
-function acpTSet(k, v){ if (k === 'group' && acpT.group !== v) { acpT.off = {}; acpT._init = false; } acpT[k] = v; acpRenderTrend(); }
+function acpTSet(k, v){ if (k === 'group' && acpT.group !== v) { acpT.off = {}; acpT.tot = true; acpT._init = false; } acpT[k] = v; acpRenderTrend(); }
 function acpTToggle(i){ const S = acpRenderTrend._s; if (!S) return; if (i < 0) { acpT.tot = !acpT.tot; acpRenderTrend(); return; }   // v5.80：-1＝合計の線
   if (!S.series[i]) return; const k = S.series[i].key; acpT.off[k] = !acpT.off[k]; acpRenderTrend(); }
 function acpTAll(on){ const S = acpRenderTrend._s; if (!S) return; S.series.forEach(s => { acpT.off[s.key] = !on; }); acpT.tot = !!on; acpRenderTrend(); }   // v5.78：すべて選ぶ／すべて外す
@@ -9773,11 +9775,11 @@ function acpRenderTrend(){
     T.camps.forEach(c => { const k = c.product || '（商品の登録なし）'; if (!g[k]) { g[k] = { key: 'p:' + k, name: k, sub: '', n: 0, nOn: 0, m: T.yms.map(() => null) }; order.push(k); } g[k].n++; if (c.on) g[k].nOn++;
       c.m.forEach((a, i) => { if (!a) return; g[k].m[i] = acpAdd(g[k].m[i] || acpZero(), a); }); });
     series = order.filter(k => g[k].nOn > 0).map(k => { g[k].sub = g[k].nOn + ' 件' + (g[k].n > g[k].nOn ? '（ほかに停止 ' + (g[k].n - g[k].nOn) + ' 件ぶんも足している）' : ''); return g[k]; });   // v5.77：動いているキャンペーンが1つも無い商品は出さない
-  } else series = T.camps.filter(c => c.on).map(c => ({ key: 'c:' + c.name, name: c.name, sub: [c.type, c.product].filter(Boolean).join('・'), isNew: c.isNew, m: c.m }));
+  } else series = T.camps.filter(c => c.on).map(c => ({ rank: acpTypeRank(c.type, c.name), key: 'c:' + c.name, name: c.name, sub: [c.type, c.product].filter(Boolean).join('・'), isNew: c.isNew, m: c.m }));
   const costOf = (s, i) => (s.m[i] ? s.m[i].cost : 0);
-  series.sort((a, b) => (costOf(b, nM - 1) - costOf(a, nM - 1)) || (b.m.reduce((t, a) => t + (a ? a.cost : 0), 0) - a.m.reduce((t, x) => t + (x ? x.cost : 0), 0)) || a.name.localeCompare(b.name, 'ja'));
+  series.sort((a, b) => ((a.rank || 0) - (b.rank || 0)) || (costOf(b, nM - 1) - costOf(a, nM - 1)) || (b.m.reduce((t, a) => t + (a ? a.cost : 0), 0) - a.m.reduce((t, x) => t + (x ? x.cost : 0), 0)) || a.name.localeCompare(b.name, 'ja'));
   series.forEach((s, i) => { s.color = ACPT_COLORS[i % ACPT_COLORS.length]; });
-  if (!acpT._init) { acpT._init = true; series.forEach(s => { acpT.off[s.key] = true; }); }   // v5.76：最初はキャンペーン（商品）の線を1本も出さない。行を押すと出る
+  acpT._init = true;   // v5.88：最初は全部チェック（合計も）。v5.76 の「1本も出さない」はやめた
   const val = a => { if (!a) return null; const t = kwDerive(Object.assign({}, a));
     return met === 'cost' ? a.cost : met === 'sales' ? a.sales : met === 'orders' ? a.orders : met === 'clicks' ? a.clicks : met === 'roas' ? (t.roas == null ? null : t.roas * 100) : met === 'cpc' ? t.cpc : t.cvr; };
   const fmt = v => v == null ? '—' : (met === 'cost' || met === 'sales' || met === 'cpc') ? kwYen(v) : met === 'roas' ? Math.round(v) + '%' : met === 'cvr' ? v.toFixed(1) + '%' : Math.round(v).toLocaleString();
