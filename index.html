@@ -2671,6 +2671,14 @@
   table.acp-table tr.acp-prod td.acp-n { max-width: none; overflow: visible; }
   table.acp-table tr.acp-prod td.acp-n .acp-sub { font-weight: 500; font-size: 12px; color: #475569; }
   table.acp-table tr.acp-prod td.acp-n .acp-sub b.up { color: #15803d; } table.acp-table tr.acp-prod td.acp-n .acp-sub b.dn { color: #b91c1c; }
+  /* v5.89：KWの分析用データ（GPT などに渡す CSV）のボタンと、依頼文のモーダル */
+  .kwana-btn { display: inline-flex; align-items: center; gap: 5px; border: 1px solid #0f766e; background: #f0fdfa; color: #0f766e; font-size: 12.5px; font-weight: 700; padding: 4px 10px; border-radius: 7px; cursor: pointer; white-space: nowrap; }
+  .kwana-btn:hover { background: #ccfbf1; }
+  .kwana-sum { font-size: 13.5px; line-height: 1.7; margin-bottom: 10px; }
+  .kwana-sum b { color: #0f766e; }
+  #kwana-ta { width: 100%; box-sizing: border-box; height: 380px; font-size: 13px; line-height: 1.6; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-family: inherit; resize: vertical; }
+  .kwana-foot { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+  .kwana-foot .note { font-size: 12.5px; color: var(--text-tertiary); }
   /* v5.75：月別の推移（モーダル） */
   .acp-head { align-items: center; }
   .acp-head .acpt-open { order: -1; border: 0; background: #7c3aed; color: #fff; font-size: 14.5px; font-weight: 700; padding: 9px 18px; border-radius: 9px; cursor: pointer; box-shadow: 0 2px 6px rgba(124,58,237,.35); white-space: nowrap; }   /* v5.82：はっきりしたボタンに（左端・紫の塗り） */
@@ -3107,7 +3115,7 @@ body.cw-on .cw-has-rest { background-image: repeating-linear-gradient(135deg, rg
     <div class="name"><span class="ama">Ama</span><span class="check">check</span></div>
   </div>
   <button class="newtab-btn" id="open-newtab" title="商品マスタ画面を新しいタブで開く"><span class="nt-ico">↗</span> 新しいタブ</button>
-  <span class="version">v5.88</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
+  <span class="version">v5.89</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
   <!-- v4.47：ヘッダーの右は ADcheck v1.1514 の決まりで3つのまとまり（ときどき使う｜毎日の作業｜表示・データ）。塗りつぶしは主役（レポート追加＝ブランドの橙）と警告（赤・光る）だけ -->
   <div class="header-right">
     <div class="hg">
@@ -3967,6 +3975,19 @@ body.cw-on .cw-has-rest { background-image: repeating-linear-gradient(135deg, rg
       <button class="icon-btn" id="close-ad-recon" title="閉じる" aria-label="閉じる"><svg class="icn"><use href="#i-x"/></svg></button>
     </div>
     <div id="ad-recon-body"></div>
+  </div>
+</div>
+<!-- KWの分析用データ：ダウンロードしたあとの依頼文（v5.89） -->
+<div class="modal-bg" id="kwana-modal" hidden>
+  <div class="modal adg-modal" style="max-width:860px;">
+    <div class="adg-head">
+      <div><h3>📦 分析用データをダウンロードしました</h3>
+        <div class="sub" style="margin-bottom:0;">ダウンロードした CSV を GPT に添付し、下の依頼文を貼って送ってください。依頼文は書き直せます。</div></div>
+      <button class="icon-btn" onclick="kwAnaClose()" title="閉じる" aria-label="閉じる"><svg class="icn"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="kwana-sum" id="kwana-sum"></div>
+    <textarea id="kwana-ta" spellcheck="false"></textarea>
+    <div class="kwana-foot"><button class="primary" id="kwana-copy" onclick="kwAnaCopy()">依頼文をコピー</button><span class="note" id="kwana-note">CSV はブラウザのダウンロード先に入っています。</span></div>
   </div>
 </div>
 <!-- 全-広告別データ：月別の推移（v5.75） -->
@@ -5908,6 +5929,8 @@ function init(){
   document.getElementById('close-ad-recon').addEventListener('click', closeAdRecon);
   document.getElementById('ad-recon-modal').addEventListener('click', e => { if (e.target.id === 'ad-recon-modal') closeAdRecon(); });
   document.getElementById('acp-trend-modal').addEventListener('click', e => { if (e.target.id === 'acp-trend-modal') acpCloseTrend(); });   // v5.75
+  document.getElementById('kwana-modal').addEventListener('click', e => { if (e.target.id === 'kwana-modal') kwAnaClose(); });   // v5.89
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.getElementById('kwana-modal').hidden) kwAnaClose(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.getElementById('acp-trend-modal').hidden) acpCloseTrend(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !document.getElementById('ad-recon-modal').hidden) closeAdRecon(); });
   document.getElementById('kw-check-modal').addEventListener('click', e => { if (e.target.id === 'kw-check-modal') closeKwCheck(); });
@@ -10048,11 +10071,13 @@ function renderAdKwView(){
     if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;
     return (x - y) * dir;
   });
+  _kwAna = { groups: groups.slice(), group: kwGroup, period: periodTxt, camp: kwCamp };   // v5.89：分析用データ用（いま表に出ている行・並び）
   h += '<div class="kw-count"><b>' + groups.length + '件</b>　ROAS：<span class="kw-dot hi"></span><span class="kw-r-hi">300%以上 ' + nHi + '</span>　<span class="kw-dot mid"></span><span class="kw-r-mid">200〜299% ' + nMid + '</span>　<span class="kw-dot lo"></span><span class="kw-r-lo">199%以下 ' + nLo + '</span>'
     + (kwGroup === 'kwmatch' ? '<button type="button" class="kwa-chip kw-candchip' + (kwCandOnly ? ' on' : '') + '" id="kw-cand" title="この期間・この条件で、広告費が上位' + KWA_CAND_N + '位以内 かつ ROAS ' + Math.round(KWA_CAND_ROAS * 100) + '%未満のKW（広告費が大きくて効率が悪いもの）。すでに注視に入れているものは除きます"><span class="kwa-chk-i">' + (kwCandOnly ? '✓' : '') + '</span>注視候補だけ<em>' + candSet.size + '</em></button>' : '')   // v5.46
     + '<span class="kw-hint">行をクリックすると、そのワードの日別・月別の推移（グラフ・表）が開きます</span>'
     + (() => { const today = todayStr(), n = days.filter(d => fetchState('kw', d, today) === 'stale').length; return n ? '<button type="button" class="kwc-warn" id="kw-fetch-open" title="この期間に、売上が出そろう前に取ったままのKWデータの日があります（取り直すと売上・ROASが増えることがあります）。押すと日ごとに見られます">🕒 出そろう前の日 ' + n + '日</button>' : ''; })()   // v5.47
     + (() => { const ck = kwCheckAll(); const n = ck.bad.length + ck.diff.length; return n ? '<button type="button" class="kwc-warn' + (ck.bad.length ? ' bad' : '') + '" id="kw-check-open" title="KWデータと広告データの費用合計を日ごとに比べた結果">⚠ KWデータを確認（' + (ck.bad.length ? '正しくない日 ' + ck.bad.length + '日' : '') + (ck.bad.length && ck.diff.length ? '・' : '') + (ck.diff.length ? '合わない日 ' + ck.diff.length + '日' : '') + '）</button>' : ''; })()   // v3.13：問題のない時はボタンを出さない（取り込み時の点検は残す）
+    + '<button type="button" class="kwana-btn" id="kw-ana" title="いま表に出ているキーワードの、日ごとの数字（表示・クリック・広告費・注文・売上・入札額）を、GPT などで分析しやすい形の CSV でダウンロードします。期間は、③KWデータのある日ぜんぶです"><svg class="icn"><use href="#i-download"/></svg>分析用データ</button>'   // v5.89
     + '<label class="kw-chk" title="選んだ期間に広告費が0円（クリックが0回）の行と、表示もクリックもなかった（その期間のデータに出てこない）キーワードも一覧に出します。動いていないキーワードを探す時に"><input type="checkbox" id="kw-showzero"' + (kwHideZero ? '' : ' checked') + '> 費用0・動きなしの行も出す</label></div>';
 
   // グループ内のキーワードがすべて止まっていれば「停」（stopInfo は上で作った。v5.30）
@@ -10145,6 +10170,7 @@ function renderAdKwView(){
   on('#kw-camp', 'change', e => { kwCamp = e.target.value; kwCampUrlEdit = false; renderAdKwView(); });
   on('#kw-cl-edit', 'click', () => { kwCampUrlEdit = true; renderAdKwView(); const i = document.getElementById('kw-cl-input'); if (i) { i.focus(); i.select(); } });
   on('#kw-cl-cancel', 'click', () => { kwCampUrlEdit = false; renderAdKwView(); });
+  on('#kw-ana', 'click', () => kwAnaFromKwView());   // v5.89
   on('#kw-cl-del', 'click', () => { delete campUrls[String(kwCamp).trim()]; saveCampUrls(); kwCampUrlEdit = false; renderAdKwView(); toast('URLを消しました'); });
   const clSave = () => {
     const i = document.getElementById('kw-cl-input'); if (!i) return;
@@ -15475,6 +15501,77 @@ function kwwAlignCols(root){
   sp.forEach(s => { const c = s.dataset.c, x = s.getBoundingClientRect().width; if (x > (w[c] || 0)) w[c] = x; });
   sp.forEach(s => { const x = w[s.dataset.c]; if (x) s.style.minWidth = Math.ceil(x) + 'px'; });
 }
+// ===== v5.89：KWの分析用データ（GPT などに渡す CSV）=====
+//  形：1行＝1つのキーワード（キャンペーン×広告グループ×KW／ターゲット×マッチ）の1日ぶん。見出しは1行だけ（説明の行は入れない＝そのまま読み込める）。
+//  対象：そのページにいま出ているキーワード（並びも同じ）。日＝③KWデータのある日ぜんぶ（画面で選んでいる期間ではない）。
+//  数字は記号なし（¥・,・% を付けない）。ROAS などの割り算の列は入れない（受け取った側で計算する。依頼文に式を書く）。
+let _kwAna = null;
+const KWANA_HEAD = ['日付', '商品', '広告タイプ', 'キャンペーン', '広告グループ', 'KW／ターゲット', 'マッチ', '種別', '状態', '注視', '注視チェック日', 'メモ', '入札額', '表示', 'クリック', '広告費', '注文', '売上', '売上の出そろい'];
+function kwAnaBuild(mkeys){
+  const ix = kwIndex(), cpm = kwCampProdMap(), stopMap = kwStopMap(kwActiveCampSet()).map, today = todayStr();
+  const SET = { ok: '出そろった', wait: 'まだ増える', stale: '出そろう前に取ったまま', unk: '不明' }, stc = {};
+  const settle = d => stc[d] || (stc[d] = SET[fetchState('kw', d, today)] || '不明');
+  const n0 = v => String(Math.round(+v || 0));
+  const rows = [], seen = new Set(); let nKw = 0, from = '', to = '';
+  mkeys.forEach(mk => { if (seen.has(mk)) return; seen.add(mk);
+    const k = 'M|' + mk, e = ix.by.get(k); if (!e || !e.rows.length) return; nKw++;
+    const ps = (cpm.get(String(e.campaign || '').trim()) || []).map(q => q.name || q.asin || '').filter(Boolean).join('／');
+    const won = kwIsWatched(k), w = kwWatch[k] || kwWatchOff[k] || {};
+    const fix = [ps, e.type || '', e.campaign || '', e.adGroup || '', e.target || '', e.match || '', e.kind || '', stopMap.has(mk) ? '停止中' : '配信中', won ? 'はい' : 'いいえ', won ? String(w.at || '').replace(/-/g, '/') : '', String(w.memo || '').replace(/\s*[\r\n]+\s*/g, ' ／ ')];   // メモの改行は「／」に（1行＝1レコードを守る）
+    e.rows.forEach(r => { if (!from || r.ds < from) from = r.ds; if (r.ds > to) to = r.ds;
+      rows.push([r.ds.replace(/-/g, '/')].concat(fix, [(r.bid != null && r.bid !== '' && isFinite(+r.bid)) ? String(+r.bid) : '', n0(r.imp), n0(r.clicks), n0(r.cost), n0(r.orders), n0(r.sales), settle(r.ds)])); }); });
+  return { rows, nKw, from, to };
+}
+function kwAnaPrompt(src, B){
+  const d = x => x.replace(/-/g, '/');
+  return '添付の CSV は、Amazon 広告（スポンサープロダクト・スポンサーブランド）の、キーワードごと・日ごとの実績です。\n'
+    + '管理ツールの「' + src + '」に出ていたキーワード ' + B.nKw + ' 件ぶんで、期間は ' + d(B.from) + '〜' + d(B.to) + ' です。\n\n'
+    + '【CSV の形】\n'
+    + '・1行＝1つのキーワード（キャンペーン × 広告グループ × KW／ターゲット × マッチ）の1日ぶんです。\n'
+    + '・行が無い日は、その日にそのキーワードのデータが無い日です（表示もクリックも無かった日）。\n'
+    + '・列：' + KWANA_HEAD.join('／') + '\n'
+    + '・金額は円、数字に記号は付けていません。入札額は、その日の入札単価です。前の日と変わっていれば、その日に入札を変えています。\n'
+    + '・状態：配信中／停止中。注視：「はい」は、重点的に見ているキーワードです。メモは、入札を変えた日や理由を自分で書いた記録です（注視を外したあとも残しています）。\n'
+    + '・ROAS＝売上÷広告費、CPC＝広告費÷クリック、CVR＝注文÷クリック、CTR＝クリック÷表示 で計算してください。\n'
+    + '・「売上の出そろい」が「まだ増える」の日は、売上と注文があとから増えます（クリックした日から最大14日あとまで計上されます）。直近の ROAS は低く出るので、判断するときは「出そろった」日だけで見るか、割り引いて見てください。「出そろう前に取ったまま」の日も、本当の売上より少ないことがあります。\n\n'
+    + '【お願い】\n'
+    + '1. キーワードごとに、期間全体と、出そろった日のうち新しい30日ぶんの、広告費・売上・ROAS・クリック・CPC・CVR を表にしてください。\n'
+    + '2. 入札を下げる・止める候補（広告費が大きいのに ROAS が低い）と、入札を上げる候補（ROAS が高いのに表示・クリックが少ない）を、理由と数字を付けて挙げてください。ROAS の目安は、300%以上＝良い、200〜299%＝ふつう、199%以下＝悪い、です。\n'
+    + '3. 入札額を変えた日の前と後で、CPC・クリック・ROAS がどう変わったかを見てください。メモがあれば、その内容と合わせて見てください。\n'
+    + '4. クリックが少なくて判断できないキーワードは、無理に結論を出さず「まだ判断できない」と書いてください。\n'
+    + '5. 最後に、今週やることを、優先の高い順に3〜5個にまとめてください。\n';
+}
+function kwAnaDownload(src, mkeys, nameTail){
+  const B = kwAnaBuild(mkeys);
+  if (!B.rows.length) { toast('分析用データにする行がありません（③KWデータにこのキーワードがありません）'); return; }
+  const q = v => { v = String(v == null ? '' : v); return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const csv = '\uFEFF' + [KWANA_HEAD].concat(B.rows).map(r => r.map(q).join(',')).join('\r\n');
+  const fn = '分析用データ_' + src + (nameTail ? '_' + String(nameTail).replace(/[\\/:*?"<>|]/g, '-') : '') + '_' + todayStr().replace(/-/g, '') + '.csv';
+  saleSaveBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), fn);
+  const d = x => x.replace(/-/g, '/');
+  document.getElementById('kwana-sum').innerHTML = 'ファイル：<b>' + escapeHtml(fn) + '</b><br>キーワード <b>' + B.nKw + '</b> 件・<b>' + B.rows.length.toLocaleString() + '</b> 行（1行＝1キーワードの1日ぶん）・期間 <b>' + d(B.from) + '〜' + d(B.to) + '</b>（③KWデータのある日ぜんぶ）';
+  document.getElementById('kwana-ta').value = kwAnaPrompt(src, B);
+  document.getElementById('kwana-note').textContent = 'CSV はブラウザのダウンロード先に入っています。';
+  document.getElementById('kwana-modal').hidden = false;
+}
+function kwAnaClose(){ document.getElementById('kwana-modal').hidden = true; }
+function kwAnaCopy(){
+  const ta = document.getElementById('kwana-ta'), note = document.getElementById('kwana-note');
+  const done = ok => { note.textContent = ok ? '依頼文をコピーしました。GPT に CSV を添付して、貼り付けてください。' : 'コピーできませんでした。上の文を選んで、自分でコピーしてください。'; };
+  const fb = () => { try { ta.focus(); ta.select(); done(document.execCommand('copy')); } catch (e) { done(false); } };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(() => done(true), fb); else fb();
+}
+// KW-日月別データ：いま表に出ている行（まとめ方が「キーワード」「キャンペーン」のときは、その行に入っているKW×マッチぜんぶ）
+function kwAnaFromKwView(){
+  const A = _kwAna; if (!A || !A.groups.length) { toast('表に出ているキーワードがありません'); return; }
+  const mk = []; A.groups.forEach(g => { const l = (g.mkeys && g.mkeys.size) ? Array.from(g.mkeys) : (String(g.key || '').indexOf('M|') === 0 ? [g.key.slice(2)] : []); l.forEach(x => mk.push(x)); });
+  kwAnaDownload('KW-日月別データ', mk, A.camp || '');
+}
+// 注視分-KW一覧：いま出ている注視中のKW（キャンペーンで絞っていれば、その分だけ）
+function kwAnaFromWatch(){
+  const C = _kwwCsv; if (!C || !C.items.length) { toast('注視中のキーワードがありません'); return; }
+  kwAnaDownload('注視分-KW一覧', C.items.map(x => x.k.slice(2)), C.camp || '');
+}
 let _kwwCsv = null;
 function kwwCsvRows(){
   const C = _kwwCsv; if (!C) return [];
@@ -15542,7 +15639,8 @@ function renderKwWatchView(){
     + '<div class="kwa-grp"><span class="kwa-lbl">キャンペーン</span><select class="graph-select kwa-camp" id="kww-camp" title="注視中の KW があるキャンペーンから選ぶ（かっこの中は注視中の件数）"><option value="">すべて（' + camps.length + '件）</option>'
     + camps.map(c => '<option value="' + escapeHtml(c) + '"' + (c === kwwCamp ? ' selected' : '') + '>' + escapeHtml(c) + '（' + campN[c] + '）</option>').join('') + '</select></div>'   // v5.66
     + '<span class="kwa-flex"></span><span class="kwa-lbl">注視 ' + items.length + '件' + (kwwCamp ? '<span class="kww-of">／全 ' + itemsAll.length + '件</span>' : '') + '</span>'
-    + '<button type="button" class="utility" id="kww-csv" style="font-size:12px;" title="今出ている一覧（この月・この並び・足した ROAS の列）を CSV でダウンロード。エクセルで開けます"><svg class="icn"><use href="#i-download"/></svg> CSV</button></div>';   // v5.65
+    + '<button type="button" class="utility" id="kww-csv" style="font-size:12px;" title="今出ている一覧（この月・この並び・足した ROAS の列）を CSV でダウンロード。エクセルで開けます"><svg class="icn"><use href="#i-download"/></svg> CSV</button>'
+    + '<button type="button" class="kwana-btn" id="kww-ana" title="いま出ている注視中のキーワードの、日ごとの数字（表示・クリック・広告費・注文・売上・入札額）とメモを、GPT などで分析しやすい形の CSV でダウンロードします。期間は、③KWデータのある日ぜんぶです"><svg class="icn"><use href="#i-download"/></svg>分析用データ</button></div>';   // v5.65・v5.89
   _kwwCsv = { items, month: kwwMonth, xOn, XR, camp: kwwCamp, total: itemsAll.length };
   h += '<div class="table-wrap kw-wrap kwa-wrap kww-wrap"><table class="kw-table kwa-table kww-table"><thead><tr>' + th('target', 'キーワード／ターゲット', 'kw-t') + th('match', 'マッチ', 'kw-m') + th('campaign', 'キャンペーン', 'kw-c')   /* v5.67：商品の列をやめ、KW の列を KW-日月別データと同じ3列に */
     + th('bid', '入札額<span class="kwa-hs">最新</span>', 'num') + th('at', '注視<br>チェック日')
@@ -15578,6 +15676,7 @@ function renderKwWatchView(){
   const on = (sel, ev, fn) => { const el = body.querySelector(sel); if (el) el.addEventListener(ev, fn); };
   on('#kww-month', 'change', e => { kwwMonth = e.target.value; renderKwWatchView(); });
   on('#kww-csv', 'click', () => kwwCsvDownload());   // v5.65
+  on('#kww-ana', 'click', () => kwAnaFromWatch());   // v5.89
   on('#kww-camp', 'change', e => { kwwCamp = e.target.value; renderKwWatchView(); });   // v5.66
   body.querySelectorAll('#kww-xr button').forEach(b => b.addEventListener('click', () => {   // v5.25：押すたびに入れる／消す
     const v = b.dataset.v; kwwXR[v] = !kwwXR[v];
