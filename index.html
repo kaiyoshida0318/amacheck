@@ -1832,6 +1832,7 @@
   .kwa-bchg.dn { color: #2563eb; } .kwa-bchg.up { color: #ea580c; }
   th.kwa-wh, td.kwa-wc { text-align: center !important; width: 64px; }
   td.kwa-wc input { width: 17px; height: 17px; cursor: pointer; accent-color: #c026d3; vertical-align: middle; }
+  td.kww-xc input.kww-wchk { width: 17px; height: 17px; cursor: pointer; accent-color: #c026d3; vertical-align: middle; }   /* v6.10：管理中-KW一覧の注視のチェック */
   table.kwa-table td.kwa-wc { white-space: nowrap; text-align: left !important; width: 74px; }
   .kwa-cslot { display: inline-block; width: 34px; text-align: left; vertical-align: middle; }
   table.kwa-table th.kwa-wh { text-align: left !important; padding-left: 42px; }
@@ -3167,7 +3168,7 @@ body.cw-on .cw-has-rest { background-image: repeating-linear-gradient(135deg, rg
     <div class="name"><span class="ama">Ama</span><span class="check">check</span></div>
   </div>
   <button class="newtab-btn" id="open-newtab" title="商品マスタ画面を新しいタブで開く"><span class="nt-ico">↗</span> 新しいタブ</button>
-  <span class="version">v6.09</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
+  <span class="version">v6.10</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
   <!-- v4.47：ヘッダーの右は ADcheck v1.1514 の決まりで3つのまとまり（ときどき使う｜毎日の作業｜表示・データ）。塗りつぶしは主役（レポート追加＝ブランドの橙）と警告（赤・光る）だけ -->
   <div class="header-right">
     <div class="hg">
@@ -16031,8 +16032,7 @@ function renderKwWatchView(){
     }
     const memo = x.memo;
     h += '<td class="kww-mc"><div class="kww-memo-v' + (memo ? '' : ' empty') + (x.due ? ' due' : '') + '" data-wkey="' + escapeHtml(x.k) + '">' + (memo ? escapeHtml(memo) : '＋ メモ') + '</div></td>'
-      + '<td class="kww-xc">' + (x.watched ? '<button type="button" class="kww-x" data-wkey="' + escapeHtml(x.k) + '" title="注視から外す（メモは残ります）">外す</button>'
-                                           : '<button type="button" class="kww-add" data-wkey="' + escapeHtml(x.k) + '" title="注視に入れる（毎日見るKWにする）">入れる</button>') + '</td></tr>';
+      + '<td class="kww-xc"><input type="checkbox" class="kww-wchk" data-wkey="' + escapeHtml(x.k) + '"' + (x.watched ? ' checked' : '') + ' title="' + (x.watched ? '注視中です。外すと、注視から外れます（メモは残ります）' : '☑すると、注視に入れます（毎日見るKWにする）') + '"></td></tr>';   // v6.10：［外す］［入れる］のボタンをやめて、チェックボックスに（KW-日月別データの注視の列と同じ見た目）
   });
   if (!items.length) h += '<tr><td colspan="99" class="kww-nodata" style="text-align:center;padding:22px 0;">' + (kwwFilter === 'due' ? '再評価日が来ているKWはありません。' : '当てはまるKWがありません。') + ((!kwwShowStop && nStopC) ? '（止まっているKW ' + nStopC + ' 件は隠しています。左上の［停止中も出す］で出せます）' : '') + '</td></tr>';   // v5.99
   h += '</tbody></table></div>';
@@ -16068,6 +16068,7 @@ function renderKwWatchView(){
   on('#kww-due', 'click', () => { kwwFilter = kwwFilter === 'due' ? 'all' : 'due'; renderKwWatchView(); });
   on('#kww-stop', 'click', () => { kwwShowStop = !kwwShowStop; renderKwWatchView(); });   // v5.99
   body.querySelectorAll('.kww-add').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); kwWatchSet(b.dataset.wkey, true); renderKwWatchView(); toast('注視に入れました'); }));
+  body.querySelectorAll('input.kww-wchk').forEach(c => { c.addEventListener('click', e => e.stopPropagation()); c.addEventListener('change', () => { const k = c.dataset.wkey, on = c.checked; kwWatchSet(k, on); renderKwWatchView(); toast(on ? '注視に入れました' : (kwMemoOf(k) ? '注視から外しました（メモは残っています）' : '注視から外しました')); }); });   // v6.10
   body.querySelectorAll('.kww-x').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); kwWatchSet(b.dataset.wkey, false); renderKwWatchView(); toast(kwMemoOf(b.dataset.wkey) ? '注視から外しました（メモは残っています）' : '注視から外しました'); }));
   kwBindRows(body, () => keys);
   _kwExtLast = null;
