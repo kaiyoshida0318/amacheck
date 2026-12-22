@@ -2705,6 +2705,7 @@
   #kwana-pol-ta { flex: 1 1 auto; box-sizing: border-box; height: 58px; font-size: 13px; line-height: 1.5; padding: 5px 9px; border: 1px solid #5eead4; border-radius: 7px; font-family: inherit; resize: vertical; }
   .kwana-mode { display: inline-block; font-size: 12px; font-weight: 800; color: #fff; background: #0f766e; border-radius: 999px; padding: 3px 10px; margin-right: 8px; vertical-align: 2px; }
   .kwana-mode.adjust { background: #7c3aed; }
+  .kwana-mode.store { background: #ea580c; }   /* v5.98：店舗分析用データ */
   #kwana-ta { width: 100%; box-sizing: border-box; height: 340px; font-size: 13px; line-height: 1.6; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-family: inherit; resize: vertical; }
   .kwana-foot { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
   .kwana-foot .note { font-size: 12.5px; color: var(--text-tertiary); }
@@ -3144,7 +3145,7 @@ body.cw-on .cw-has-rest { background-image: repeating-linear-gradient(135deg, rg
     <div class="name"><span class="ama">Ama</span><span class="check">check</span></div>
   </div>
   <button class="newtab-btn" id="open-newtab" title="商品マスタ画面を新しいタブで開く"><span class="nt-ico">↗</span> 新しいタブ</button>
-  <span class="version">v5.97</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
+  <span class="version">v5.98</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
   <!-- v4.47：ヘッダーの右は ADcheck v1.1514 の決まりで3つのまとまり（ときどき使う｜毎日の作業｜表示・データ）。塗りつぶしは主役（レポート追加＝ブランドの橙）と警告（赤・光る）だけ -->
   <div class="header-right">
     <div class="hg">
@@ -3730,7 +3731,7 @@ body.cw-on .cw-has-rest { background-image: repeating-linear-gradient(135deg, rg
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
       <div>
         <h3><svg class="icn" style="color:var(--teal);vertical-align:-3px;"><use href="#i-download"/></svg> 店舗分析用データ</h3>
-        <div class="sub" style="margin-bottom:0;">ChatGPT などで分析するための Excel ファイル（.xlsx）を書き出します。1行＝1件の縦長の表で、日別・商品別・広告種類別まで一番細かい単位で入ります。先頭の「データ説明」シートに各列の意味・単位・計算式が書いてあるので、ファイルをそのまま ChatGPT に渡せます。<br>キーワードごとの入札の調整を見てもらうときは、こちらではなく、KW-日月別データ・管理中-KW一覧にある［KW分析用データ］（CSV）を使います。</div>
+        <div class="sub" style="margin-bottom:0;">ChatGPT などで分析するための Excel ファイル（.xlsx）を書き出します。1行＝1件の縦長の表で、日別・商品別・広告種類別まで一番細かい単位で入ります。先頭の「データ説明」シートに各列の意味・単位・計算式が書いてあるので、ファイルをそのまま ChatGPT に渡せます。<br>書き出したあとに、GPT に貼る依頼文（店舗全体の傾向と改善案を、チャットにそのまま書いてもらう内容）が出ます。<br>キーワードごとの入札の調整を見てもらうときは、こちらではなく、KW-日月別データ・管理中-KW一覧にある［KW分析用データ］（CSV）を使います。</div>
       </div>
       <button id="exp-close" class="ghost" title="閉じる (Esc)" style="padding:6px 8px;flex-shrink:0;"><svg class="icn"><use href="#i-x"/></svg></button>
     </div>
@@ -4010,12 +4011,12 @@ body.cw-on .cw-has-rest { background-image: repeating-linear-gradient(135deg, rg
 <div class="modal-bg" id="kwana-modal" hidden>
   <div class="modal adg-modal" style="max-width:900px;">
     <div class="adg-head">
-      <div><h3>📦 KW分析用データをダウンロードしました</h3>
+      <div><h3 id="kwana-h">📦 KW分析用データをダウンロードしました</h3>
         <div class="sub" style="margin-bottom:0;" id="kwana-sub"></div></div>
       <button class="icon-btn" onclick="kwAnaClose()" title="閉じる" aria-label="閉じる"><svg class="icn"><use href="#i-x"/></svg></button>
     </div>
     <div class="kwana-sum" id="kwana-sum"></div>
-    <div class="kwana-pol"><span class="kwana-pol-l">今月の方針<em id="kwana-pol-at"></em></span>
+    <div class="kwana-pol" id="kwana-pol"><span class="kwana-pol-l">今月の方針<em id="kwana-pol-at"></em></span>
       <textarea id="kwana-pol-ta" spellcheck="false" placeholder="店舗分析（店舗分析用データを GPT に見てもらった結果）で決めた方針を、1〜2行で。例：今月は L単品を伸ばす。SMLセットは ROAS 300% を下回ったら下げる。&#10;書くと下の依頼文に入り、次からも残ります。空なら入りません。"></textarea></div>
     <textarea id="kwana-ta" spellcheck="false"></textarea>
     <div class="kwana-foot"><button class="primary" id="kwana-copy" onclick="kwAnaCopy()">依頼文をコピー</button><span class="note" id="kwana-note">CSV はブラウザのダウンロード先に入っています。</span></div>
@@ -11188,6 +11189,57 @@ function buildAnalysisSheets(fromYm, toYm, want){
   sheets.unshift({ name: 'データ説明', rows: D, widths: [22, 30, 110] });
   return sheets;
 }
+// ===== v5.98：店舗分析用データの GPT への依頼文（KW分析用データと同じ小窓 #kwana-modal を使う）=====
+//   ここだけは、エクセルではなく、GPT のチャットにそのまま分析結果を書いてもらう。店舗全体・月別などのマクロな見方で、全体の傾向と改善案。
+//   細かいキーワードの入札は、KW分析用データ（別の依頼）でやるので、ここでは求めない。最後に「今月の方針」を1〜2行で出してもらい、KW分析用データの「今月の方針」欄に貼る
+function storeAnaPrompt(fn, names, from, to){
+  const has = n => names.indexOf(n) >= 0, ym = x => String(x || '').replace('-', '/');
+  const ms = (typeof expMonthsAll === 'function') ? expMonthsAll() : [];
+  const pf = from || ms[0] || '', pt = to || ms[ms.length - 1] || '';
+  const t = todayStr(), cur = t.slice(0, 7);
+  const L = [];
+  if (has('全体収支_月別')) L.push('・月ごとの売上・広告費・利益（「全体収支_月別」' + (has('全体収支_広告内訳') ? '・「全体収支_広告内訳」' : '') + '）：伸びているか、落ちているか。変わり目の月と、考えられる理由。利益率の動きと、利益を削っている費用。');
+  if (has('商品別_月別') || has('出荷数_日別')) L.push('・商品ごと（' + [has('商品別_月別') ? '「商品別_月別」' : '', has('出荷数_日別') ? '「出荷数_日別」' : ''].filter(Boolean).join('・') + '）：売上・利益を引っぱっている商品、落ちてきている商品。前の年の同じ月と比べられるなら、比べてください。');
+  if (has('広告_日別') || has('広告_キャンペーン別_日別')) L.push('・広告（' + [has('広告_日別') ? '「広告_日別」' : '', has('広告_キャンペーン別_日別') ? '「広告_キャンペーン別_日別」' : ''].filter(Boolean).join('・') + '）：全体の ROAS と、売上に対する広告費の割合の動き。効率の良いキャンペーン・悪いキャンペーン。広告に頼りすぎている商品、広告が少なくても売れている商品。');
+  if (has('購入商品_月別') || has('購入商品_日別')) L.push('・広告で実際に買われた商品（「購入商品_月別」など）：宣伝した商品とは別の商品が買われている流れがあるか。');
+  if (has('返品_月別')) L.push('・返品（「返品_月別」）：返品の多い商品、増えている月。');
+  if (has('セール期間')) L.push('・セール（「セール期間」' + (has('セール価格') ? '・「セール価格」' : '') + '）：セールの前・中・後で、売上・利益・広告の効率がどう動いたか。セールの時期は、ふだんの月と分けて見てください。');
+  if (!L.length) L.push('・月ごとの動きと、商品ごとのちがい。');
+  return '添付のエクセルは、Amazon（FBA）で販売している店舗の、売上・出荷・広告・収支のデータです。\n'
+    + '管理ツール Amacheck の「店舗分析用データ」で、期間は ' + ((pf && pt) ? ym(pf) + '〜' + ym(pt) : 'データのある月ぜんぶ') + ' です（ファイル名：' + fn + '）。\n\n'
+    + '【お願い】\n'
+    + 'このデータを、店舗全体のマクロな視点（月ごと・商品ごと・キャンペーンごとの大きな流れ）で分析して、全体の傾向と、改善案を出してください。\n'
+    + '・【大事】エクセルなどのファイルは作らず、分析結果は、このチャットにそのまま書いてください。表が要るときは、チャットの中の表で出してください。\n'
+    + '・キーワード1つずつの入札額の調整は、別の依頼でやるので、ここでは要りません。キャンペーン・商品より大きい単位で見てください。\n'
+    + '・数字を出すときは、どのシートの、いつの数字かを添えてください。データから言えないことは、推測で埋めずに「このデータでは分からない」と書いてください。\n\n'
+    + '【ファイルの中身】\n'
+    + '・シート：' + names.join('／') + '\n'
+    + (has('データ説明') ? '・はじめに「データ説明」のシートを読んでください。各シートと列の意味、数字の注意が書いてあります。\n' : '')
+    + (has('商品マスタ') ? '・「商品マスタ」に、商品ごとの販売価格・原価・手数料があります。1個あたりの利益や、損益分岐の ROAS（販売価格 ÷ 広告費を引く前の利益）の目安に使ってください。\n' : '')
+    + ((!pt || pt >= cur) ? '・' + ym(cur) + ' は月の途中です（今日は ' + t.replace(/-/g, '/') + '）。ほかの月とそのまま比べると少なく見えるので、1日あたりに直すか、途中であることを書いてください。\n' : '')
+    + '・広告の売上と注文は、クリックした日から最大14日あとまで増えます。直近2週間ほどの ROAS は低めに出ています。\n'
+    + '・月の収支は、Amazon のレポートが出そろうまで（翌月の中ごろ）確定しません。いちばん新しい月は、変わることがあります。\n\n'
+    + '【見てほしいこと】\n' + L.join('\n') + '\n\n'
+    + '【書き方】（この順で）\n'
+    + '1. 全体のまとめ：3〜5行で。\n'
+    + '2. 最近の傾向：月ごとの数字の表を付けて。良くなっている点と、悪くなっている点。\n'
+    + '3. 商品ごと・キャンペーンごとに気になるところ：理由と数字を付けて。\n'
+    + '4. 改善案：優先度の高い順に3〜5個。「何を／どの商品・どのキャンペーンで／どのくらい変えるか／期待できること／気をつけること」を書いてください。\n'
+    + '5. 今月の方針：上をふまえて、1〜2行で。このあとキーワードの入札を調整するときの判断にそのまま使える形にしてください（例：今月は L単品を伸ばす。SMLセットは ROAS 300% を下回ったら下げる）。\n';
+}
+function storeAnaShowPrompt(fn, names, from, to, nRows){
+  _kwAnaLast = null;   // 「今月の方針」欄は出さない（方針は、この分析の結果として出てくるもの）
+  document.getElementById('kwana-h').textContent = '📦 店舗分析用データをダウンロードしました';
+  document.getElementById('kwana-pol').hidden = true;
+  document.getElementById('kwana-sub').innerHTML = '<span class="kwana-mode store">方針を決める</span>'
+    + '店舗全体を月別などの大きな流れで見て、<b>全体の傾向と改善案</b>を出してもらう依頼です。<b>エクセルは作らず、GPT のチャットにそのまま結果を書いてもらいます。</b>'
+    + '<br>ダウンロードした Excel を GPT に添付し、下の依頼文を貼って送ってください。依頼文は書き直せます。'
+    + '<br>GPT の答えの最後に出る「今月の方針」は、KW-日月別データ・管理中-KW一覧 の［KW分析用データ］を押したときの「今月の方針」の欄に貼ります（キーワードの調整の依頼文に入ります）。';
+  document.getElementById('kwana-sum').innerHTML = 'ファイル：<b>' + escapeHtml(fn) + '</b><br><b>' + names.length + '</b> シート' + (nRows != null ? '・約 <b>' + Number(nRows).toLocaleString() + '</b> 行' : '') + '（' + escapeHtml(names.join('／')) + '）';
+  document.getElementById('kwana-ta').value = storeAnaPrompt(fn, names, from, to);
+  document.getElementById('kwana-note').textContent = 'Excel はブラウザのダウンロード先に入っています。';
+  document.getElementById('kwana-modal').hidden = false;
+}
 function downloadAnalysisData(){
   if (typeof XLSX === 'undefined') { toast('表計算ライブラリの読み込みに失敗しました（ネット接続を確認して再読み込みしてください）'); return; }
   const custom = document.querySelector('#exp-range-seg button.active') && document.querySelector('#exp-range-seg button.active').dataset.v === 'custom';
@@ -11213,6 +11265,7 @@ function downloadAnalysisData(){
       const n = sheets.reduce((a, s) => a + Math.max(0, s.rows.length - 1), 0);
       toast('店舗分析用データを書き出しました（' + sheets.length + 'シート・約' + n.toLocaleString() + '行）');
       closeExportModal();
+      try { storeAnaShowPrompt('Amacheck_店舗分析用データ_' + stamp + range + '.xlsx', sheets.map(sh => sh.name), from, to, n); } catch (e2) { console.warn('storeAnaShowPrompt', e2); }   // v5.98：GPT への依頼文
     } catch (e) {
       console.error(e); toast('書き出しに失敗しました：' + (e && e.message ? e.message : e));
     } finally { btn.disabled = false; btn.innerHTML = orig; }
@@ -15727,6 +15780,7 @@ function kwAnaDownload(src, mkeys, nameTail, mode, flt){   // flt＝管理中-KW
   saleSaveBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), fn);
   const d = x => x.replace(/-/g, '/'), find = mode === 'find';
   _kwAnaLast = { src, B, fn, mode, flt };
+  document.getElementById('kwana-h').textContent = '📦 KW分析用データをダウンロードしました'; document.getElementById('kwana-pol').hidden = false;   // v5.98：同じ小窓を店舗分析用でも使うので、KW 用に戻す
   document.getElementById('kwana-sub').innerHTML = '<span class="kwana-mode ' + (find ? 'find' : 'adjust') + '">' + (find ? '見つける' : '調整する') + '</span>'
     + (find ? '注視もメモも付いていないキーワードから、<b>新しく手を入れるもの</b>（と最初の一手）を洗い出してもらう依頼です。できるエクセル＝「調整候補一覧」。見つかったものは、入札を直してメモを貼ります（毎日見たいものは注視にも入れます）。そのあとの調整は 管理中-KW一覧 の［KW分析用データ］で行います。'
             : '管理中-KW一覧 の<b>表に出ていたキーワード</b>' + (flt ? '（［' + escapeHtml(flt) + '］）' : '') + 'のうち、<b>今回 調整するもの</b>を決めてもらう依頼です。できるエクセル＝「調整一覧」。ふだんは［⏰ 再評価日が来た分］で絞ってから押します。新しく手を入れるものを探すときは、KW-日月別データ の［KW分析用データ］を使います。')
@@ -15750,7 +15804,7 @@ function kwAnaPolicyChanged(){
 function kwAnaClose(){ document.getElementById('kwana-modal').hidden = true; }
 function kwAnaCopy(){
   const ta = document.getElementById('kwana-ta'), note = document.getElementById('kwana-note');
-  const done = ok => { note.textContent = ok ? '依頼文をコピーしました。GPT に CSV を添付して、貼り付けてください。' : 'コピーできませんでした。上の文を選んで、自分でコピーしてください。'; };
+  const done = ok => { note.textContent = ok ? '依頼文をコピーしました。GPT にダウンロードしたファイルを添付して、貼り付けてください。' : 'コピーできませんでした。上の文を選んで、自分でコピーしてください。'; };
   const fb = () => { try { ta.focus(); ta.select(); done(document.execCommand('copy')); } catch (e) { done(false); } };
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(() => done(true), fb); else fb();
 }
