@@ -2721,6 +2721,11 @@
   table.acpt-table th:first-child, table.acpt-table td.acpt-n { position: sticky; left: 0; z-index: 1; }
   table.acpt-table thead th:first-child { z-index: 2; }
   table.acpt-table td.acpt-n { background: #fff; } table.acpt-table tr.acpt-tot td.acpt-n { background: #f3e8ff; }
+  /* v6.02：推移グラフを閉じたら、見ていた行を光らせる（KW の表と同じ見た目。仕様書_閉じたあと行を光らせる.md の A＝一度だけ型） */
+  table.acp-table tbody tr.acp-last td { background: #fef9c3; }
+  table.acp-table tbody tr.acp-last:hover td { background: #fef08a; }
+  table.acp-table tbody tr.acp-last td:first-child { box-shadow: inset 4px 0 0 #7c3aed; }
+  table.acp-table tbody tr.acp-flash td { animation: kwLastFlash 1.4s ease-out; }
   .acp-head .acpt-open:hover { background: #6d28d9; box-shadow: 0 3px 10px rgba(124,58,237,.45); }
   .acpt-bar { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-bottom: 10px; }
   .acpt-seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
@@ -3155,7 +3160,7 @@ body.cw-on .cw-has-rest { background-image: repeating-linear-gradient(135deg, rg
     <div class="name"><span class="ama">Ama</span><span class="check">check</span></div>
   </div>
   <button class="newtab-btn" id="open-newtab" title="商品マスタ画面を新しいタブで開く"><span class="nt-ico">↗</span> 新しいタブ</button>
-  <span class="version">v6.01</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
+  <span class="version">v6.02</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
   <!-- v4.47：ヘッダーの右は ADcheck v1.1514 の決まりで3つのまとまり（ときどき使う｜毎日の作業｜表示・データ）。塗りつぶしは主役（レポート追加＝ブランドの橙）と警告（赤・光る）だけ -->
   <div class="header-right">
     <div class="hg">
@@ -9824,10 +9829,26 @@ function acpOpenTrend(opt){
   opt = opt || {};
   acpT.metric = 'roas'; acpT.unit = opt.unit || 'month'; if (opt.group) acpT.group = opt.group; else acpT.group = 'camp';
   acpT.off = {}; acpT.tot = !opt.only || opt.only === '__tot'; acpT._only = opt.only || null; acpT._init = false;
+  acpT._fromRow = !!opt.only;   // v6.02：表の行の 📈 から開いたか（閉じたときに行を光らせる）
   document.getElementById('acp-trend-modal').hidden = false; acpRenderTrend();
 }
 function acpGraphOpen(i){ const g = _acpGraphKeys[i]; if (g) acpOpenTrend({ unit: 'day', group: g.group, only: g.only }); }
-function acpCloseTrend(){ document.getElementById('acp-trend-modal').hidden = true; }
+function acpCloseTrend(){
+  const m = document.getElementById('acp-trend-modal'); if (m.hidden) return; m.hidden = true;
+  try { acpMarkRows(); } catch (e) {}
+}
+// v6.02：推移グラフを閉じたら、グラフに出していた行（■にチェックがあった行）を、表で光らせる。行の 📈 から開いたときだけ（上のボタンから開いたときは全部の行なので、光らせない）
+//   目印は、次に表を描き直すまで・次に推移グラフを閉じるまで残る
+function acpMarkRows(){
+  const root = document.getElementById('adcamp-body'); if (!root) return;
+  root.querySelectorAll('tr.acp-last').forEach(tr => { tr.classList.remove('acp-last', 'acp-flash'); if (tr.dataset.acpTitle != null) { tr.title = tr.dataset.acpTitle; delete tr.dataset.acpTitle; } });
+  if (!acpT._fromRow) return;
+  const S = acpRenderTrend._s, keys = new Set(); if (S) S.series.forEach(x => { if (!acpT.off[x.key]) keys.add(x.key); }); if (acpT.tot) keys.add('__tot');
+  let first = null;
+  root.querySelectorAll('.acp-gbtn').forEach((b, i) => { const g = _acpGraphKeys[i]; if (!g || !keys.has(g.only)) return; const tr = b.closest('tr'); if (!tr) return;
+    tr.dataset.acpTitle = tr.title || ''; tr.title = 'さっき推移グラフで見ていた行'; tr.classList.add('acp-last'); void tr.offsetWidth; tr.classList.add('acp-flash'); if (!first) first = tr; });
+  if (first) { try { first.scrollIntoView({ block: 'nearest' }); } catch (e) {} }
+}
 function acpTSet(k, v){ if (k === 'group' && acpT.group !== v) { acpT.off = {}; acpT.tot = true; acpT._init = false; } acpT[k] = v; acpRenderTrend(); }
 function acpTToggle(i){ const S = acpRenderTrend._s; if (!S) return; if (i < 0) { acpT.tot = !acpT.tot; acpRenderTrend(); return; }   // v5.80：-1＝合計の線
   if (!S.series[i]) return; const k = S.series[i].key; acpT.off[k] = !acpT.off[k]; acpRenderTrend(); }
