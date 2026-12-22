@@ -2727,6 +2727,7 @@
   .acpt-seg button { border: 0; background: #fff; padding: 6px 12px; font-size: 13px; font-weight: 600; color: var(--text-secondary); cursor: pointer; border-left: 1px solid var(--border); }
   .acpt-seg button:first-child { border-left: 0; }
   .acpt-seg button.on { background: #7c3aed; color: #fff; }
+  .acpt-bar select.acpt-sel { height: 34px; min-width: 110px; padding: 0 30px 0 12px; font-size: 13.5px; font-weight: 700; color: #6d28d9; border-color: #c4b5fd; }
   .acpt-bar .acpt-lbl { font-size: 12.5px; color: var(--text-tertiary); margin-right: -10px; }
   .acpt-chart { border: 1px solid var(--border); border-radius: 10px; padding: 8px 6px 2px; margin-bottom: 12px; background: #fff; }
   .acpt-chart svg { display: block; width: 100%; height: auto; }
@@ -3154,7 +3155,7 @@ body.cw-on .cw-has-rest { background-image: repeating-linear-gradient(135deg, rg
     <div class="name"><span class="ama">Ama</span><span class="check">check</span></div>
   </div>
   <button class="newtab-btn" id="open-newtab" title="商品マスタ画面を新しいタブで開く"><span class="nt-ico">↗</span> 新しいタブ</button>
-  <span class="version">v6.00</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
+  <span class="version">v6.01</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
   <!-- v4.47：ヘッダーの右は ADcheck v1.1514 の決まりで3つのまとまり（ときどき使う｜毎日の作業｜表示・データ）。塗りつぶしは主役（レポート追加＝ブランドの橙）と警告（赤・光る）だけ -->
   <div class="header-right">
     <div class="hg">
@@ -9817,7 +9818,7 @@ const ACPT_METRICS = [['cost', '広告費'], ['sales', '売上'], ['roas', 'ROAS
 const ACPT_COLORS = ['#7c3aed', '#0d9488', '#f59e0b', '#2563eb', '#dc2626', '#16a34a', '#db2777', '#0891b2', '#ca8a04', '#9333ea', '#475569', '#ea580c'];
 let _acpGraphKeys = [];   // v6.00：表の 📈 ボタン → 開くグラフ（{ group, only }）
 let acpT = { metric: 'roas', group: 'camp', unit: 'month', days: '30', off: {}, tot: null };   // v6.00：unit＝month｜day、days＝日別で出す日数（文字）
-const ACPT_DAYS = [['14', '14日'], ['30', '30日'], ['60', '60日'], ['90', '90日']];   // 保存しない。v5.76：開いたときは ROAS・線は合計だけ
+const ACPT_DAYS = [['30', '30日'], ['60', '60日'], ['90', '90日']];   // v6.01：14日はやめた   // 保存しない。v5.76：開いたときは ROAS・線は合計だけ
 // opt（なくてもよい）＝{ unit:'month'|'day', group:'camp'|'prod', only:'c:名前'|'p:商品'|'__tot' }。only があれば、その1本だけ出した状態で開く
 function acpOpenTrend(opt){
   opt = opt || {};
@@ -9897,7 +9898,8 @@ function acpRenderTrend(){
   const chart = lines.length ? '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img">' + g + '</svg>' : '<div class="empty-state" style="padding:40px 0;">下の表の左の■を押すと、その線が出ます。</div>';
   // --- 表
   const seg = (k, list) => '<span class="acpt-seg">' + list.map(([v, t]) => '<button class="' + (acpT[k] === v ? 'on' : '') + '" onclick="acpTSet(\'' + k + '\',\'' + v + '\')">' + t + '</button>').join('') + '</span>';
-  let h = '<div class="acpt-bar"><span class="acpt-lbl">単位</span>' + seg('unit', [['month', '月別'], ['day', '日別']]) + (day ? seg('days', ACPT_DAYS) : '') + '<span class="acpt-lbl">見る数字</span>' + seg('metric', ACPT_METRICS) + '<span class="acpt-lbl">まとめ方</span>' + seg('group', [['camp', 'キャンペーンごと'], ['prod', '商品ごと']]) + '</div>';
+  // v6.01：「見る数字」は、横に並んだボタン → ドロップダウン（#acpt-metric）
+  let h = '<div class="acpt-bar"><span class="acpt-lbl">単位</span>' + seg('unit', [['month', '月別'], ['day', '日別']]) + (day ? seg('days', ACPT_DAYS) : '') + '<span class="acpt-lbl">見る数字</span><select class="graph-select acpt-sel" id="acpt-metric" onchange="acpTSet(\'metric\', this.value)" title="グラフと表に出す数字を選びます">' + ACPT_METRICS.map(([v, t]) => '<option value="' + v + '"' + (acpT.metric === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>' + '<span class="acpt-lbl">まとめ方</span>' + seg('group', [['camp', 'キャンペーンごと'], ['prod', '商品ごと']]) + '</div>';
   h += '<div class="acpt-chart">' + chart + '</div>';
   const th = T.yms.map((ym, i) => '<th class="' + (i === nM - 1 ? 'cur' : '') + '">' + (day ? mLabel(ym) : ((i === 0 || ym.slice(5) === '01') ? ym.slice(2, 4) + '/' : '') + mLabel(ym)) + (part(i) ? '<small>' + part(i) + '</small>' : '') + '</th>').join('');
   const tds = arr => arr.map((a, i) => '<td class="num' + (i === nM - 1 ? ' cur' : '') + '">' + fmt(val(a)) + '</td>').join('');
@@ -9907,7 +9909,7 @@ function acpRenderTrend(){
     + '<tr class="acpt-tot"><td class="acpt-n" onclick="acpTToggle(-1)" title="押すと、グラフに合計の線（黒の点線）を出す／外す"><span class="acpt-sw' + (acpT.tot ? ' on' : '') + '" style="--cc:#111827">' + (acpT.tot ? '✓' : '') + '</span>合計</td>' + tds(tot) + '</tr>'
     + '</tbody></table></div>';
   h += '<div class="acp-foot">・数字は①広告データ（キャンペーン別・日別）' + (day ? 'の日ごとの数字' : 'を月ごとに足したもの') + 'です。全-広告別データの表と同じ元です。<br>'
-    + (day ? '・日別は、データの最終日までの ' + nM + ' 日ぶんです（上の 14日・30日・60日・90日 で変えられます）。直近の日は売上があとから増えるので、右はしの ROAS は低めに出ます。1日ごとの ROAS は上下が大きいので、流れは月別か、長めの日数で見てください。表は横に長いので、開いたときはいちばん新しい日（右はし）を出しています。<br>'
+    + (day ? '・日別は、データの最終日までの ' + nM + ' 日ぶんです（上の 30日・60日・90日 で変えられます）。直近の日は売上があとから増えるので、右はしの ROAS は低めに出ます。1日ごとの ROAS は上下が大きいので、流れは月別か、長めの日数で見てください。表は横に長いので、開いたときはいちばん新しい日（右はし）を出しています。<br>'
            : '・「途中」の月は、その日までの数字です（グラフでは白抜きの点）。ほかの月とそのまま比べると少なく見えます。ROAS・CPC・CVR は途中の月でも比べられますが、直近の日は売上があとから増えるので、ROAS は低めに出ます。<br>')
     + '・いま止まっているキャンペーンの行は出していません（商品ごとは、動いているキャンペーンが1つも無い商品を出していません）。商品ごとの行には、その商品の止まっているキャンペーンの過去の数字が入っています。<br>'
     + '・合計は、表に出ている行を足したものです（ROAS・CPC・CVR は足した数字から計算）。止まっているキャンペーンの行を出していないので、「キャンペーンごと」の過去の' + (day ? '日' : '月') + 'の合計は、その' + (day ? '日' : '月') + 'の広告全体より少ないことがあります。<br>'
