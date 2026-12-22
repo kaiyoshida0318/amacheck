@@ -1936,7 +1936,7 @@
   .kww-add { font-size: 12px; padding: 3px 9px; border: 1px solid #c4b5fd; background: #faf5ff; color: #6d28d9; border-radius: 6px; cursor: pointer; white-space: nowrap; }
   .kww-add:hover { background: #ede9fe; }
   .kwm-memo-l em.kwm-memo-due { color: #b91c1c; font-weight: 800; }
-  /* v5.97：メモを書く所の「再評価日 [日付] ［頭に入れる］」 */
+  /* v5.97：メモを書く所の「再評価日 [日付] ［先頭に付ける］」 */
   .kwmemo-re { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
   .kwmemo-re-l { font-size: 12.5px; font-weight: 700; color: #92400e; white-space: nowrap; }
   .kwmemo-re-n { font-size: 11.5px; color: var(--text-tertiary); }
@@ -2702,9 +2702,11 @@
   table.acp-table tr.acp-prod td.acp-n { max-width: none; overflow: visible; }
   table.acp-table tr.acp-prod td.acp-n .acp-sub { font-weight: 500; font-size: 12px; color: #475569; }
   table.acp-table tr.acp-prod td.acp-n .acp-sub b.up { color: #15803d; } table.acp-table tr.acp-prod td.acp-n .acp-sub b.dn { color: #b91c1c; }
-  /* v5.89：KW の分析用データ（候補KW分析用データ・表示KW分析用データ。GPT などに渡す CSV）のボタンと、依頼文のモーダル */
+  /* v5.89：KW の分析用データ（復活KW分析用データ・表示KW分析用データ。GPT などに渡す CSV）のボタンと、依頼文のモーダル */
   .kwana-btn { display: inline-flex; align-items: center; gap: 5px; border: 1px solid #0f766e; background: #f0fdfa; color: #0f766e; font-size: 12.5px; font-weight: 700; padding: 4px 10px; border-radius: 7px; cursor: pointer; white-space: nowrap; }
   .kwana-btn:hover { background: #ccfbf1; }
+  #kwana-modal { z-index: 9300; }   /* v6.09：KW 個別のモーダル（9200）の上に出す */
+  .kwana-btn.kwm-ana { height: 32px; box-sizing: border-box; padding: 0 12px; border-radius: 10px; flex-shrink: 0; }   /* v6.09：KW 個別のモーダルの上（ページを開く と同じ高さ） */
   .kwana-sum { font-size: 13.5px; line-height: 1.7; margin-bottom: 10px; }
   .kwana-sum b { color: #0f766e; }
   .kwana-pol { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 10px; padding: 8px 10px; background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 8px; }
@@ -3165,7 +3167,7 @@ body.cw-on .cw-has-rest { background-image: repeating-linear-gradient(135deg, rg
     <div class="name"><span class="ama">Ama</span><span class="check">check</span></div>
   </div>
   <button class="newtab-btn" id="open-newtab" title="商品マスタ画面を新しいタブで開く"><span class="nt-ico">↗</span> 新しいタブ</button>
-  <span class="version">v6.06</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
+  <span class="version">v6.09</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
   <!-- v4.47：ヘッダーの右は ADcheck v1.1514 の決まりで3つのまとまり（ときどき使う｜毎日の作業｜表示・データ）。塗りつぶしは主役（レポート追加＝ブランドの橙）と警告（赤・光る）だけ -->
   <div class="header-right">
     <div class="hg">
@@ -3751,7 +3753,7 @@ body.cw-on .cw-has-rest { background-image: repeating-linear-gradient(135deg, rg
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
       <div>
         <h3><svg class="icn" style="color:var(--teal);vertical-align:-3px;"><use href="#i-download"/></svg> 店舗分析用データ</h3>
-        <div class="sub" style="margin-bottom:0;">ChatGPT などで分析するための Excel ファイル（.xlsx）を書き出します。1行＝1件の縦長の表で、日別・商品別・広告種類別まで一番細かい単位で入ります。先頭の「データ説明」シートに各列の意味・単位・計算式が書いてあるので、ファイルをそのまま ChatGPT に渡せます。<br>書き出したあとに、GPT に貼る依頼文（店舗全体の傾向と改善案を、チャットにそのまま書いてもらう内容）が出ます。<br>キーワードを見てもらうときは、こちらではなく、KW-日月別データの［候補KW分析用データ］（注視・復活の候補を見つける）・管理中-KW一覧の［表示KW分析用データ］（入札を調整する）を使います。</div>
+        <div class="sub" style="margin-bottom:0;">ChatGPT などで分析するための Excel ファイル（.xlsx）を書き出します。1行＝1件の縦長の表で、日別・商品別・広告種類別まで一番細かい単位で入ります。先頭の「データ説明」シートに各列の意味・単位・計算式が書いてあるので、ファイルをそのまま ChatGPT に渡せます。<br>書き出したあとに、GPT に貼る依頼文（店舗全体の傾向と改善案を、チャットにそのまま書いてもらう内容）が出ます。<br>キーワードを見てもらうときは、こちらではなく、KW-日月別データの［復活KW分析用データ］（注視・復活の候補を見つける）・管理中-KW一覧の［表示KW分析用データ］（入札を調整する）を使います。</div>
       </div>
       <button id="exp-close" class="ghost" title="閉じる (Esc)" style="padding:6px 8px;flex-shrink:0;"><svg class="icn"><use href="#i-x"/></svg></button>
     </div>
@@ -5980,6 +5982,7 @@ function init(){
     const sh = document.getElementById('kw-share-help');
     if (!sh.hidden) { if (e.key === 'Escape') closeShareHelp(); return; }   // 説明が開いているときはそちらだけ閉じる
     if (document.getElementById('kwm-modal').hidden) return;
+    if (!document.getElementById('kwana-modal').hidden) return;   // v6.09：依頼文の小窓が上に開いているときは、そちらだけ（Esc で閉じるのは小窓。↑↓でワードを変えない）
     if (e.key === 'Escape') { closeKwModal(); return; }
     const tag = (document.activeElement && document.activeElement.tagName) || '';
     if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && tag !== 'SELECT' && tag !== 'INPUT' && tag !== 'TEXTAREA') { e.preventDefault(); kwmGo(e.key === 'ArrowUp' ? -1 : 1); }
@@ -10177,7 +10180,7 @@ function renderAdKwView(){
     + '<span class="kw-hint">行をクリックすると、そのワードの日別・月別の推移（グラフ・表）が開きます</span>'
     + (() => { const today = todayStr(), n = days.filter(d => fetchState('kw', d, today) === 'stale').length; return n ? '<button type="button" class="kwc-warn" id="kw-fetch-open" title="この期間に、売上が出そろう前に取ったままのKWデータの日があります（取り直すと売上・ROASが増えることがあります）。押すと日ごとに見られます">🕒 出そろう前の日 ' + n + '日</button>' : ''; })()   // v5.47
     + (() => { const ck = kwCheckAll(); const n = ck.bad.length + ck.diff.length; return n ? '<button type="button" class="kwc-warn' + (ck.bad.length ? ' bad' : '') + '" id="kw-check-open" title="KWデータと広告データの費用合計を日ごとに比べた結果">⚠ KWデータを確認（' + (ck.bad.length ? '正しくない日 ' + ck.bad.length + '日' : '') + (ck.bad.length && ck.diff.length ? '・' : '') + (ck.diff.length ? '合わない日 ' + ck.diff.length + '日' : '') + '）</button>' : ''; })()   // v3.13：問題のない時はボタンを出さない（取り込み時の点検は残す）
-    + '<button type="button" class="kwana-btn" id="kw-ana" title="いま表に出ているキーワードの、日ごとの数字（表示・クリック・広告費・注文・売上・入札額）を、GPT などで分析しやすい形の CSV でダウンロードします。期間は、③KWデータのある日ぜんぶです。止まっているKW（過去に注文があったもの・メモがあるもの）も、いつも入ります。いっしょに出る依頼文は「注視すべきキーワードと、復活すべきキーワードを見つける」内容です（入札の調整は、見つけたものを注視に入れてから、管理中-KW一覧の［表示KW分析用データ］でやります）"><svg class="icn"><use href="#i-download"/></svg>候補KW分析用データ</button>'   // v5.89・v5.94。v6.03：名前を「候補KW分析用データ」に（管理中-KW一覧の［表示KW分析用データ］と区別）
+    + '<button type="button" class="kwana-btn" id="kw-ana" title="いま表に出ているキーワードの、日ごとの数字（表示・クリック・広告費・注文・売上・入札額）を、GPT などで分析しやすい形の CSV でダウンロードします。期間は、③KWデータのある日ぜんぶです。止まっているKW（過去に注文があったもの・メモがあるもの）も、いつも入ります。いっしょに出る依頼文は「止まっているキーワードから、復活させるべきものを見つける」内容です（注視に入れるかどうかは、この表を見て自分で決めます）"><svg class="icn"><use href="#i-download"/></svg>復活KW分析用データ</button>'   // v5.89・v5.94。v6.03：名前を「候補KW分析用データ」に（管理中-KW一覧の［表示KW分析用データ］と区別）。v6.08：「復活KW分析用データ」に
     + '<label class="kw-chk" title="選んだ期間に広告費が0円（クリックが0回）の行と、表示もクリックもなかった（その期間のデータに出てこない）キーワードも一覧に出します。動いていないキーワードを探す時に"><input type="checkbox" id="kw-showzero"' + (kwHideZero ? '' : ' checked') + '> 費用0・動きなしの行も出す</label></div>';
 
   // グループ内のキーワードがすべて止まっていれば「停」（stopInfo は上で作った。v5.30）
@@ -10208,7 +10211,7 @@ function renderAdKwView(){
     // v5.29：列名の上に「期間の帯」（列名と一緒に止まるので、下へスクロールしてヘッダーを隠しても、いまの期間が分かる）。期間の種類ごとに色の札
     const PB = { day: ['日別', 'pb-day'], month: ['月別', 'pb-month'], last30: ['直近30日', 'xr-l'], settled30: ['確定30日', 'xr-s'], custom: ['期間指定', 'pb-custom'] }[kwRange] || ['期間', 'pb-month'];
     const pbDate = dayMode ? graphPeriodText(curDay) + '（1日）' : kwRange === 'month' ? kwMonthLabel(curYm) : from.replace(/-/g, '/') + '〜' + to.replace(/-/g, '/') + '（' + span + '日）';
-    const nColsH = (kwGroup === 'camp' ? 3 : 4) + (kwGroup === 'kwmatch' ? 2 : 0) + 11 + xOn.length;
+    const nColsH = (kwGroup === 'camp' ? 3 : 4) + (kwGroup === 'kwmatch' ? 3 : 0) + 11 + xOn.length;   // v6.07：入札額・メモ・注視の3列（メモの列を足したとき 2 のままだったので、帯が右はしの注視の列に届いていなかった）。下の nCols と同じ数にすること
     h += '<table class="kw-table"><thead><tr class="kw-ptr ' + PB[1] + '"><th colspan="' + nColsH + '"><div class="kw-ptr-in"><span class="kw-pchip">' + PB[0] + '</span><b class="kw-pdate">' + pbDate + '</b>'
       + (kwRange === 'settled30' ? '<span class="kw-pnote">売上が出そろった30日</span>' : kwRange === 'last30' ? '<span class="kw-pnote">最後の1〜2週間は売上がまだ増える途中</span>' : '')
       + '<span class="kw-psep">｜</span><span class="kw-pctx">' + crumbType + ' › ' + (kwKind === 'all' ? 'すべての種別' : escapeHtml(kwKind)) + ' › ' + (kwCamp ? escapeHtml(kwCamp) : '全キャンペーン') + (kwSearch.trim() ? '　検索「' + escapeHtml(kwSearch.trim()) + '」' : '') + '</span>'
@@ -10620,6 +10623,7 @@ function renderKwModal(){
       return cs.map(c => '<a class="kwm-camp-go" href="' + escapeHtml(campUrlOf(c)) + '" target="_blank" rel="noopener" title="' + escapeHtml(c) + ' の広告管理画面を開く\n' + escapeHtml(campUrlOf(c)) + '">'
         + (cs.length > 1 ? escapeHtml(c) + ' ↗' : 'ページを開く ↗') + '</a>').join('');
     })()
+    + (bidOk && String(kwm.key || '').indexOf('M|') === 0 && !stopHtml ? '<button type="button" class="kwana-btn kwm-ana" id="kwm-ana" title="このキーワード1つだけの、日ごとの数字（表示・クリック・広告費・注文・売上・入札額）を CSV でダウンロードします。期間は、③KWデータのある日ぜんぶです。いっしょに出る依頼文は、管理中-KW一覧の［表示KW分析用データ］と同じ「入札などを調整する」内容です（このキーワード1つぶん）"><svg class="icn"><use href="#i-download"/></svg>表示KW分析用データ</button>' : '')   // v6.09：KW 個別（止まっているKWには出さない）
     + '</div>'
     + '<div class="kwm-sub">' + sub + '</div></div>'
     + (lastAgg && lastAgg.bid != null ? '<div class="kwm-bidnow"><span>' + (stopHtml ? '停止前の入札額' : '現在の入札額') + '</span><b>¥' + Math.round(lastAgg.bid).toLocaleString() + '</b><em>' + lastDs.replace(/-/g, '/') + ' 時点</em></div>' : '')
@@ -10631,7 +10635,7 @@ function renderKwModal(){
       + (won ? (w.at ? '<em>' + escapeHtml(String(w.at).replace(/-/g, '/')) + '〜注視</em>' : '') : ((off && off.why) ? '<em title="' + escapeHtml('止まったので、注視から自動で外しました：' + off.why) + '">' + escapeHtml(String(off.off || '').replace(/-/g, '/')) + ' 停止で注視を外した</em>' : ''))
       + (due ? '<em class="kwm-memo-due" title="メモの頭の日付（再評価日）が、今日かそれより前です">⏰ 再評価日が来ています</em>' : '') + '</span>'
       + '<textarea id="kwm-memo-ta" rows="1" placeholder="例：26-1228再評価。1221-入札を¥92→¥56に下げた。1週間後にROASを確認">' + escapeHtml(kwMemoOf(kwm.key)) + '</textarea>'
-      + '<span class="kwm-memo-re" title="メモの頭に「26-1228再評価。」の形で入れます。もう再評価日があれば、日付だけ入れかえます。書いた日（1221- の形）が無ければ、今日の日付も入れます"><span class="kwmemo-re-l">再評価日</span><input type="date" class="graph-select kw-date" id="kwm-memo-red" value="' + kwMemoReDefault(kwMemoOf(kwm.key)) + '"><button type="button" class="utility" id="kwm-memo-reb">頭に入れる</button></span>'   // v5.97
+      + '<span class="kwm-memo-re" title="メモの先頭に「26-1228再評価。」の形で付けます。もう再評価日があれば、日付だけ入れかえます。書いた日（1221- の形）が無ければ、今日の日付も入れます"><span class="kwmemo-re-l">再評価日</span><input type="date" class="graph-select kw-date" id="kwm-memo-red" value="' + kwMemoReDefault(kwMemoOf(kwm.key)) + '"><button type="button" class="utility" id="kwm-memo-reb">先頭に付ける</button></span>'   // v5.97
       + '<span class="kwm-memo-st" id="kwm-memo-st"></span></div>';
   }
   // v5.11：操作の行（日別／月別・月・期間・指標）はスクロールの外に出して、上に固定（スクロールするのはその下＝.kwm-body だけ）
@@ -10795,6 +10799,7 @@ function renderKwModal(){
       if (reb && red) reb.addEventListener('click', () => { if (!red.value) return; ta.value = kwMemoPutRe(ta.value, red.value); fit(); clearTimeout(tm); save(); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); });
     }
   }
+  on('#kwm-ana', 'click', () => kwAnaFromKwModal());   // v6.09
   on('#kwm-watch', 'click', () => { kwWatchSet(kwm.key, !kwIsWatched(kwm.key)); renderKwModal(); toast(kwIsWatched(kwm.key) ? '注視に入れました' : '注視から外しました'); });   // v3.91
   on('#kwm-prev', 'click', () => kwmGo(-1));
   on('#kwm-next', 'click', () => kwmGo(1));
@@ -11292,7 +11297,7 @@ function storeAnaShowPrompt(fn, names, from, to, nRows){
   document.getElementById('kwana-sub').innerHTML = '<span class="kwana-mode store">方針を決める</span>'
     + '店舗全体を月別などの大きな流れで見て、<b>全体の傾向と改善案</b>を出してもらう依頼です。<b>エクセルは作らず、GPT のチャットにそのまま結果を書いてもらいます。</b>'
     + '<br>ダウンロードした Excel を GPT に添付し、下の依頼文を貼って送ってください。依頼文は書き直せます。'
-    + '<br>GPT の答えの最後に出る「今月の方針」は、KW-日月別データ の［候補KW分析用データ］・管理中-KW一覧 の［表示KW分析用データ］を押したときの「今月の方針」の欄に貼ります（キーワードの調整の依頼文に入ります）。';
+    + '<br>GPT の答えの最後に出る「今月の方針」は、KW-日月別データ の［復活KW分析用データ］・管理中-KW一覧 の［表示KW分析用データ］を押したときの「今月の方針」の欄に貼ります（キーワードの調整の依頼文に入ります）。';
   document.getElementById('kwana-sum').innerHTML = 'ファイル：<b>' + escapeHtml(fn) + '</b><br><b>' + names.length + '</b> シート' + (nRows != null ? '・約 <b>' + Number(nRows).toLocaleString() + '</b> 行' : '') + '（' + escapeHtml(names.join('／')) + '）';
   document.getElementById('kwana-ta').value = storeAnaPrompt(fn, names, from, to);
   document.getElementById('kwana-note').textContent = 'Excel はブラウザのダウンロード先に入っています。';
@@ -15726,7 +15731,7 @@ function kwwAlignCols(root){
   sp.forEach(s => { const c = s.dataset.c, x = s.getBoundingClientRect().width; if (x > (w[c] || 0)) w[c] = x; });
   sp.forEach(s => { const x = w[s.dataset.c]; if (x) s.style.minWidth = Math.ceil(x) + 'px'; });
 }
-// ===== v5.89：KW の分析用データ（GPT などに渡す CSV。ヘッダーの「店舗分析用データ」（Excel）とは別物）。v6.03：KW-日月別データ＝候補KW分析用データ、v6.04：管理中-KW一覧＝表示KW分析用データ =====
+// ===== v5.89：KW の分析用データ（GPT などに渡す CSV。ヘッダーの「店舗分析用データ」（Excel）とは別物）。v6.03：KW-日月別データ＝候補KW分析用データ → v6.08：復活KW分析用データ、v6.04：管理中-KW一覧＝表示KW分析用データ =====
 //  形：1行＝1つのキーワード（キャンペーン×広告グループ×KW／ターゲット×マッチ）の1日ぶん。見出しは1行だけ（説明の行は入れない＝そのまま読み込める）。
 //  対象：そのページにいま出ているキーワード（並びも同じ）。日＝③KWデータのある日ぜんぶ（画面で選んでいる期間ではない）。
 //  数字は記号なし（¥・,・% を付けない）。ROAS などの割り算の列は入れない（受け取った側で計算する。依頼文に式を書く）。
@@ -15752,11 +15757,11 @@ function kwAnaBuild(mkeys){
   return { rows, nKw, nWatch, nMemo, nManaged, nStop, kws, from, to, prods: Array.from(prodSet) };
 }
 // v5.94：依頼文を2つに分けた。
-//   mode 'find'  ＝KW-日月別データの［候補KW分析用データ］：注視すべきKW（配信中で、まだ管理していないもの）と、復活すべきKW（止まっているもの）を見つける → 「注視・復活候補一覧」のエクセル（v6.03。入札の調整はここではしない。見つけたものは注視に入れて、管理中-KW一覧の［表示KW分析用データ］で調整する）
+//   mode 'find'  ＝KW-日月別データの［復活KW分析用データ］（v6.08：復活させるべきKWだけを見つける。注視すべきKWを見つけるのはやめた＝目で見てチェック）。以下は v6.03 までの説明：注視すべきKW（配信中で、まだ管理していないもの）と、復活すべきKW（止まっているもの）を見つける → 「注視・復活候補一覧」のエクセル（v6.03。入札の調整はここではしない。見つけたものは注視に入れて、管理中-KW一覧の［表示KW分析用データ］で調整する）
 //   mode 'adjust'＝管理中-KW一覧：表に出ているKW（注視か、メモがあるもの。絞りこみのあと）のうち、調整するものを決める → 「調整一覧」のエクセル（v5.91・v5.92 の見本どおり）
 //   どちらも同じ列の並び・色・メモの形（26-1225再評価。1221-…）。「今月の方針」（kwPolicy。店舗分析の結論）があれば入れる
 function kwAnaPrompt(src, B, fn, mode, flt){   // flt＝管理中-KW一覧の絞りこみの名前（v5.97）
-  const find = mode === 'find';
+  const find = mode === 'find', one = !find && src === 'KW個別';   // one＝KW 個別のモーダルから（v6.09）
   const d = x => x.replace(/-/g, '/'), t = todayStr(), mmdd = t.slice(5, 7) + t.slice(8, 10), ymd = t.replace(/-/g, ''), yen = v => '¥' + Math.round(v).toLocaleString();
   const reD = gAddDays(t, 4), reTag = reD.slice(2, 4) + '-' + reD.slice(5, 7) + reD.slice(8, 10);   // 再評価日（今日の4日あと）と、メモの先頭の形「26-1225」
   // 商品ごとの採算の目安（商品マスタの通常価格。利益＝販売価格−原価−販売手数料−FBA手数料。損益分岐ROAS＝販売価格÷利益）
@@ -15765,22 +15770,24 @@ function kwAnaPrompt(src, B, fn, mode, flt){   // flt＝管理中-KW一覧の絞
   const sales = (saleRanges || []).filter(sr => sr.start && sr.end && sr.start <= B.to && sr.end >= B.from).sort((a, b) => String(a.start).localeCompare(String(b.start)))
     .map(sr => '・' + ((sr.label && String(sr.label).trim()) || 'セール') + '：' + d(sr.start) + '〜' + d(sr.end));
   const pol = String((kwPolicy && kwPolicy.text) || '').trim();
-  const sheet1 = find ? '注視・復活候補一覧' : '調整一覧', sheet2 = find ? '候補の実績' : '変更対象の実績', xl = 'Amacheck_' + (find ? '注視・復活候補一覧' : '広告調整一覧') + '_' + ymd + '.xlsx';   // v6.03：見つける＝注視・復活候補一覧（前は 調整候補一覧）
+  const sheet1 = find ? '復活候補一覧' : '調整一覧', sheet2 = find ? '復活候補の実績' : '変更対象の実績', xl = 'Amacheck_' + (find ? '復活候補一覧' : '広告調整一覧') + '_' + ymd + '.xlsx';   // v6.03：見つける＝注視・復活候補一覧（前は 調整候補一覧）
   // v5.97：対象のKWを、再評価日の早い順に1行ずつ（期限が来たものに【期限】）。日付の無いものは下
   const mdTxt = n => { const x = String(n); return (+x.slice(4, 6)) + '/' + (+x.slice(6, 8)); };
   const kwList = (B.kws || []).slice().sort((a, b) => (a.md == null ? 1 : 0) - (b.md == null ? 1 : 0) || (a.md || 0) - (b.md || 0))
     .map(x => '・' + (x.due ? '【期限】' : '') + (x.md != null ? '再評価日 ' + mdTxt(x.md) : (x.memo ? '再評価日なし' : 'メモなし')) + '｜' + x.target + '（' + x.match + '）｜' + x.campaign + (x.bid != null && isFinite(+x.bid) ? '｜入札 ' + Math.round(+x.bid) + '円' : '') + (x.won ? '｜注視中' : ''));
   const nDue = (B.kws || []).filter(x => x.due).length;
   let h = '添付の CSV は、Amazon 広告（スポンサープロダクト・スポンサーブランド）の、キーワードごと・日ごとの実績です。\n'
-    + '管理ツール Amacheck の「' + src + '」' + (flt ? ' の［' + flt + '］' : '') + 'に出ていたキーワード ' + B.nKw + ' 件ぶんで、期間は ' + d(B.from) + '〜' + d(B.to) + ' です（ファイル名：' + fn + '）。\n\n';
+    + (one ? '管理ツール Amacheck で選んだキーワード 1 件ぶんで、期間は ' : '管理ツール Amacheck の「' + src + '」' + (flt ? ' の［' + flt + '］' : '') + 'に出ていたキーワード ' + B.nKw + ' 件ぶんで、期間は ') + d(B.from) + '〜' + d(B.to) + ' です（ファイル名：' + fn + '）。\n\n';
   h += find
-    ? '【お願い】\nこの中から、次の2つを見つけて、エクセル（.xlsx）にまとめてください。\n'
-      + '1. 注視すべきキーワード：配信中で、これから毎日見て、入札を調整していくべきもの。\n'
-      + (B.nStop ? '2. 復活すべきキーワード：いまは止めているが、もう一度動かしてみる価値があるもの。\n' : '')
-      + '・ここは「見つける」ための依頼です。見つけたキーワードは、このあと管理ツールで注視に入れて、入札をいくらにするかは別の依頼で決めます。なので、注視すべきキーワードについては、入札額の案は要りません（なぜ注視すべきかを書いてください）。' + (B.nStop ? '復活すべきキーワードだけは、再開するときの入札の目安を書いてください。' : '') + '\n'
-      + '・状態が「配信中」で、注視＝「はい」か、メモが入っているキーワードは、もう管理しているものです。対象外です（表に入れません。数字は、比べる材料として使ってかまいません）。\n'
-      + (B.nStop ? '・状態が「停止中」のキーワード（' + B.nStop + ' 件。過去に注文があったものと、メモがあるもの）は、メモがあっても対象です。\n' : '')
-      + '・問題のないキーワード、クリックが少なくて判断できないキーワードは、表に入れません。注視すべきキーワードは多くても15件ほど' + (B.nStop ? '、復活すべきキーワードは多くても5件ほど' : '') + 'にしぼります。\n\n'
+    ? '【お願い】\nこの中の、いまは止めているキーワード（状態が「停止中」。' + B.nStop + ' 件）から、もう一度動かしてみる価値があるもの（復活させるべきもの）を見つけて、エクセル（.xlsx）にまとめてください。\n'
+      + '・対象は、状態が「停止中」のキーワードだけです（過去に注文があったものと、メモがあるもの。メモがあっても対象です）。\n'
+      + '・状態が「配信中」のキーワードは、比べる材料です（同じ商品・同じキャンペーンで、いま何が売れているかを見るため）。表には入れません。配信中のキーワードの入札の見直しは、別の依頼でやります。\n'
+      + '・復活させる理由が弱いものは、表に入れません。多くても10件ほどにしぼります。1つも無ければ、「復活させるべきものは無い」と答えてください（むりに挙げません）。\n\n'
+    : one ? '【お願い】\nこれは、キーワード1つ（下の【対象のキーワード】）の、日ごとの実績です。このキーワードの入札などを、今回 調整すべきかどうかを判断して、調整内容とメモを書いたエクセル（.xlsx）を作ってください。\n'
+      + '・調整しないほうがよい（そのまま様子を見る）と判断したときは、エクセルは作らずに、その理由を数字つきで答えてください。\n'
+      + '・メモの先頭の「26-1218再評価。」は、その日に見直す予定という意味です。今日は ' + d(t) + ' です。\n'
+      + '・ほかのキーワードのデータは入っていません。このキーワードの、時期ごとの数字の変わり方と、入札を変えた前後の変わり方で判断してください。\n\n'
+      + '【対象のキーワード】\n' + kwList.join('\n') + '\n\n'
     : '【お願い】\nこれは、いま管理しているキーワード（注視しているか、メモを付けているもの）です。この中から、今回 入札などを調整するものを決めて、調整内容とメモを書いたエクセル（.xlsx）を作ってください。\n'
       + '・手を加えないキーワードは、表に入れなくてかまいません。\n'
       + '・メモの先頭の「26-1218再評価。」は、その日に見直す予定という意味です。再評価の日が今日（' + d(t) + '）までに来ているもの（下の一覧の【期限】）を中心に見てください。まだ来ていないものは、数字が大きく崩れていなければ、そのままにします。\n\n'
@@ -15797,18 +15804,17 @@ function kwAnaPrompt(src, B, fn, mode, flt){   // flt＝管理中-KW一覧の絞
   if (pl.length) h += '【商品ごとの採算の目安】（商品マスタの通常価格からの概算。保管費・返品などは入れていません）\n' + pl.join('\n') + '\n・広告の売上には、宣伝した商品とは別の商品が買われた分も入るので、商品ごとの採算をそのまま保証する数字ではありません。\n\n';
   if (sales.length) h += '【この期間のセール】\n' + sales.join('\n') + '\n・セール中は数字が大きく動くので、通常の時期とは分けて見てください。\n\n';
   h += find
-    ? '【注視すべきキーワードの見つけ方】\n'
-      + '・下げたいもの：広告費が大きいのに、ROAS が損益分岐より低い状態が続いている（売上が出そろった日で見て）。\n'
-      + '・むだになっているもの：クリックは多いのに、注文が0のまま、またはごく少ない。\n'
-      + '・伸ばしたいもの：ROAS が高く、注文の実績もあるのに、表示やクリックが少ない（入札が低くて出ていない）。\n'
-      + '・急に変わったもの：直近1〜2週間で、ROAS・CPC・クリックが、それまでと大きく変わった。\n'
-      + '・設定を確かめたいもの：実際の CPC が入札額を大きく上回っている（入札戦略・掲載枠の上乗せ・日予算の確認が要る）。\n'
-      + '・新しく始めたキーワードは、注文の計上が遅れることを考えて、数字が悪くても急いで挙げません。\n\n'
-      + (B.nStop ? '【復活すべきキーワードの見つけ方】\n'
-        + '・状態が「停止中」のキーワードは、いま配信していません。CSV の最後の日付のあたりが、止めた時期です。メモがあれば、止めた理由や経緯が書いてあります。\n'
-        + '・もう一度動かす価値があるのは、たとえば、止める前の ROAS が損益分岐を上回っていた／注文の実績がある／止めた理由（メモ）が今は当てはまらない／同じ商品のほかのキーワードが今は好調、などの場合です。\n'
-        + '・再開するときの入札は、止める前より低めから始めます。\n'
-        + '・復活させる理由が弱いものは、挙げません。\n\n' : '')
+    ? '【復活させるべきキーワードの見つけ方】\n'
+      + '・状態が「停止中」のキーワードは、いま配信していません。CSV の最後の日付のあたりが、止めた時期です。メモがあれば、止めた理由や経緯が書いてあります。\n'
+      + '・復活させる価値があるのは、たとえば次のような場合です。\n'
+      + '　- 止める前の ROAS が、損益分岐を上回っていた（売上が出そろった日で見て）。\n'
+      + '　- 注文の実績がしっかりある（1〜2件のまぐれではない）。\n'
+      + '　- 止めた理由（メモ）が、今は当てはまらない（例：セール前後だけ悪かった、在庫切れだった、入札が高すぎただけ）。\n'
+      + '　- 同じ商品・同じキャンペーンの、にた言葉の配信中キーワードが、今は好調。\n'
+      + '　- 止める直前だけ数字が悪く、それより前の長い期間は良かった。\n'
+      + '・逆に、クリックは多いのに注文がほとんど無かったもの、長い期間ずっと ROAS が低かったものは、挙げません。\n'
+      + '・再開するときの入札は、止める前より低めから始めます（目安は、止める前の実際の CPC か、それより少し下）。\n'
+      + '・「今月の方針」があれば、それに合わないもの（力を入れない商品など）は挙げません。\n\n'
     : '【判断のしかた】\n'
       + '・ROAS が損益分岐より低い状態が続いているものは、入札を下げます。過去に成約の実績があるものは、いきなり止めずに少しずつ下げます。\n'
       + '・ROAS が高く、入札を上げても採算に余裕があるものは、小さく上げて試します。\n'
@@ -15816,31 +15822,28 @@ function kwAnaPrompt(src, B, fn, mode, flt){   // flt＝管理中-KW一覧の絞
       + '・入札を変えた日の前と後で、CPC・クリック・ROAS がどう変わったかを見ます。メモの記録とも合わせて見ます。\n'
       + '・クリックが少なくて判断できないものは、変えません（表に入れません）。新しく始めたキーワードは、注文の計上が遅れることを考えて、止める判断を急ぎません。\n'
       + '・実際の CPC が入札額を大きく上回っているものは、入札戦略・掲載枠の上乗せ・日予算の設定を先に確かめる必要があります（実施状況を「設定確認待ち」にします）。\n\n';
-  if (find) {   // v6.03：見つける＝注視すべきもの・復活すべきものの一覧（入札の調整はここではしない。右はしに「注視」のチェックの列）
-    const tTag = t.slice(2, 4) + '-' + mmdd;   // 今日（メモの頭に入れる。管理中-KW一覧の「再評価日が来た分」にすぐ出るように）
+  if (find) {   // v6.08：復活させるべきものだけの一覧（注視すべきものを見つけるのは、やめた＝表を見て自分でチェックを入れる）
     return h + '【作ってほしいエクセル】\n'
       + 'ファイル名：' + xl + '　シートは次の2つです。\n\n'
       + '■ シート1「' + sheet1 + '」\n'
-      + '・1行＝見つけたキーワード1つ。見つからなかったものは載せません。\n'
-      + '・並び：' + (B.nStop ? '先に「注視候補」、そのあとに「復活候補」。それぞれの中で、' : '') + '同じキャンペーンの行は続けて並べます（ばらばらにしない）。キャンペーンの順は、いちばん優先度の高い行があるキャンペーンから。同じキャンペーンの中は、優先度の高い順。\n'
+      + '・1行＝復活させるべきキーワード1つ。挙げないものは載せません。\n'
+      + '・並び：同じキャンペーンの行は続けて並べます（ばらばらにしない）。キャンペーンの順は、いちばん優先度の高い行があるキャンペーンから。同じキャンペーンの中は、優先度の高い順。\n'
       + '・色：キャンペーンごとに、行の地の色を変えます。同じキャンペーン名の行は同じ色、となり合うキャンペーンはちがう色（どれもうすい色）にして、キャンペーンの切れ目がひと目で分かるようにします。\n'
-      + '・列（この順）：区分／優先度／キャンペーン名／KW／ターゲット／マッチタイプ／現在入札（円）／' + (B.nStop ? '再開入札（円）／' : '') + '見つけた理由／Amacheckメモ（追記用）／注視\n'
-      + '・区分：' + (B.nStop ? '「注視候補」か「復活候補」。' : '「注視候補」。') + '\n'
+      + '・列（この順）：優先度／キャンペーン名／KW／ターゲット／マッチタイプ／止めた時期／止める前の入札（円）／再開入札（円）／復活させる理由／Amacheckメモ（追記用）\n'
       + '・優先度：最優先／高／中。\n'
-      + '・現在入札：CSV のいちばん新しい日の入札額' + (B.nStop ? '（復活候補は、止める前の入札額）。再開入札：復活候補だけ、再開するときの入札の目安を円の整数で（注視候補は空欄）' : '') + '。\n'
-      + '・見つけた理由：はじめに、どれに当たるか（下げたい／むだ／伸ばしたい／急に変わった／設定確認' + (B.nStop ? '／復活' : '') + '）を書き、そのあとに期間（例 12/14〜20）と、クリック・注文・ROAS などの数字を入れて、2〜3文で。\n'
-      + '・Amacheckメモ（追記用）：ツールのメモ欄にそのまま貼る文。いちばん先頭に、見直す日を「年2けた-月日4けた＋再評価。」の形で書きます。注視候補は、今日の日付にします（今日は ' + d(t) + ' なので「' + tTag + '再評価。」。すぐに入札の調整の依頼に回すためです）。' + (B.nStop ? '復活候補は、4日ほどあとの日付にします（' + d(reD) + ' なら「' + reTag + '再評価。」）。' : '') + 'そのあとに今日の日付「' + mmdd + '-」を付けて、見つけた理由を1〜2文で書きます。\n'
-      + '　例（注視候補）：' + tTag + '再評価。' + mmdd + '-注視に追加。12/14〜20のROAS94%、直近2日も40%と低迷。入札の見直しが必要。\n'
-      + (B.nStop ? '　例（復活候補）：' + reTag + '再評価。' + mmdd + '-復活候補。止める前（〜12/9）はROAS320%・注文12件。55円で再開して様子を見る。\n' : '')
-      + '・注視：いちばん右の列。全部の行に「☐」を入れておきます（ツールで注視に入れたら、自分で「✓」に変えるためのチェックの欄です）。列の幅はせまく、まん中寄せに。\n'
-      + '・見た目：1行目は見出し（濃い色の地に白い太字。スクロールしても動かないよう固定）。区分のセルは、キャンペーンの色より優先して、注視候補はうすい黄色' + (B.nStop ? '、復活候補はうすい緑' : '') + '。文は折り返して全部読めるように。\n\n'
+      + '・止めた時期：CSV にデータがある最後の日（例 12/9）。\n'
+      + '・止める前の入札：CSV のいちばん新しい日の入札額。再開入札：再開するときの入札の目安を、円の整数で。\n'
+      + '・復活させる理由：止める前の期間（例 11/10〜12/9）と、クリック・注文・ROAS などの数字を入れて、2〜3文で。止めた理由（メモ）が分かるときは、それが今は当てはまらないわけも書きます。\n'
+      + '・Amacheckメモ（追記用）：ツールのメモ欄にそのまま貼る文。いちばん先頭に、見直す日を「年2けた-月日4けた＋再評価。」の形で書きます（再開して4日ほどあと。' + d(reD) + ' なら「' + reTag + '再評価。」）。そのあとに今日の日付「' + mmdd + '-」を付けて、復活させる理由と、再開の入札を1〜2文で書きます。\n'
+      + '　例：' + reTag + '再評価。' + mmdd + '-復活。止める前（11/10〜12/9）はROAS320%・注文12件。55円で再開して様子を見る。\n'
+      + '・見た目：1行目は見出し（濃い色の地に白い太字。スクロールしても動かないよう固定）。再開入札のセルは、キャンペーンの色より優先して、うすい緑。文は折り返して全部読めるように。\n\n'
       + '■ シート2「' + sheet2 + '」\n'
-      + '・シート1に入れたキーワードだけを、シート1と同じ並びで載せます。キャンペーン名のセルは、シート1と同じ色にします。直近7日の行は、うすい青で目立たせます。\n'
-      + '・上の数行に、出典（この CSV のファイル名と、実績が何日までか）と、注意（直近は売上があとから増えること、ROAS の式、採算の目安の出し方 など）を書きます。\n'
+      + '・シート1に入れたキーワードだけを、シート1と同じ並びで載せます。キャンペーン名のセルは、シート1と同じ色にします。\n'
+      + '・上の数行に、出典（この CSV のファイル名と、実績が何日までか）と、注意（ROAS の式、採算の目安の出し方 など）を書きます。\n'
       + '・その下に表。1行＝キーワード × 集計期間。列（この順）：キャンペーン名／KW／ターゲット／マッチタイプ／集計期間／表示数／クリック数／広告費（円）／注文数／広告売上（円）／ROAS／CPC（円）／CVR／ターゲットID\n'
-      + '・集計期間は、判断に使った期間を並べます。例：通常期（セールの無い長めの期間）／セール後／直近7日' + (B.nStop ? '／止める前の30日（復活候補）' : '') + '。新しく始めたキーワードは「新規累計」から。期間の名前には日付を入れます（例：12/14〜20（直近7日））。\n'
+      + '・集計期間は、判断に使った期間を並べます。例：全期間／通常期（セールの無い長めの期間）／セール中／止める前の30日／止める前の7日。期間の名前には日付を入れます（例：11/10〜12/9（止める前の30日））。\n'
       + '・ROAS・CPC・CVR は、エクセルの式で入れます（0で割るときは "n.a."）。見出しの行は固定します。\n\n'
-      + '最後に、注視候補' + (B.nStop ? 'と復活候補' : '') + 'の数と、いちばん先に見るべきものを、短くまとめて教えてください。\n';
+      + '最後に、復活させるべきキーワードの数と、いちばん先に再開するものを、短くまとめて教えてください。\n';
   }
   h += '【作ってほしいエクセル】\n'
     + 'ファイル名：' + xl + '　シートは次の2つです。\n\n'
@@ -15865,25 +15868,28 @@ function kwAnaPrompt(src, B, fn, mode, flt){   // flt＝管理中-KW一覧の絞
     + '・集計期間は、判断に使った期間を並べます。例：通常期（セールの無い長めの期間）／セール後／直近7日／前回の調整の前／調整した日／調整のあと。新しく始めたキーワードは「新規累計」から。期間の名前には日付を入れます（例：12/14〜20（直近7日））。\n'
     + '・ROAS・CPC・CVR は、エクセルの式で入れます（0で割るときは "n.a."）。見出しの行は固定します。\n\n'
     + (find ? '最後に、手を入れるキーワードの数と、いちばん優先するものを、短くまとめて教えてください。\n'
+            : one ? '最後に、判断の結論を短くまとめて教えてください。もう安定していて、注視から外してよさそうなとき・メモを消して管理をやめてよさそうなときは、そう書いてください。\n'
             : '最後に、調整するキーワードの数と、いちばん優先するものを、短くまとめて教えてください。もう安定していて、注視から外してよさそうなキーワード・メモを消して管理をやめてよさそうなキーワードがあれば、名前だけ挙げてください。\n');
   return h;
 }
 let _kwAnaLast = null;   // いま出している依頼文の元（方針を書き直したときに作り直す）
 function kwAnaDownload(src, mkeys, nameTail, mode, flt){   // flt＝管理中-KW一覧の絞りこみの名前（ファイル名と依頼文に入れる。v5.97）
   const B = kwAnaBuild(mkeys);
-  if (!B.rows.length) { toast((mode === 'find' ? '候補KW分析用データ' : '表示KW分析用データ') + 'にする行がありません（③KWデータにこのキーワードがありません）'); return; }
+  if (mode === 'find' && B.rows.length && !B.nStop) { toast('止まっているキーワード（過去に注文があったもの・メモがあるもの）がありません。復活の候補はありません'); return; }   // v6.08
+  if (!B.rows.length) { toast((mode === 'find' ? '復活KW分析用データ' : '表示KW分析用データ') + 'にする行がありません（③KWデータにこのキーワードがありません）'); return; }
   const q = v => { v = String(v == null ? '' : v); return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
   const csv = '\uFEFF' + [KWANA_HEAD].concat(B.rows).map(r => r.map(q).join(',')).join('\r\n');
-  const fn = (mode === 'find' ? '候補KW分析用データ_' : '表示KW分析用データ_') + src + (flt ? '_' + flt : '') + (nameTail ? '_' + String(nameTail).replace(/[\\/:*?"<>|]/g, '-') : '') + (flt ? '_' + B.nKw + 'KW' : '') + '_' + todayStr().replace(/-/g, '') + '.csv';
+  const fn = (mode === 'find' ? '復活KW分析用データ_' : '表示KW分析用データ_') + src + (flt ? '_' + flt : '') + (nameTail ? '_' + String(nameTail).replace(/[\\/:*?"<>|]/g, '-') : '') + (flt ? '_' + B.nKw + 'KW' : '') + '_' + todayStr().replace(/-/g, '') + '.csv';
   saleSaveBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), fn);
   const d = x => x.replace(/-/g, '/'), find = mode === 'find';
   _kwAnaLast = { src, B, fn, mode, flt };
-  document.getElementById('kwana-h').textContent = '📦 ' + (mode === 'find' ? '候補KW分析用データ' : '表示KW分析用データ') + 'をダウンロードしました'; document.getElementById('kwana-pol').hidden = false;   // v5.98：同じ小窓を店舗分析用でも使うので、KW 用に戻す
-  document.getElementById('kwana-sub').innerHTML = '<span class="kwana-mode ' + (find ? 'find' : 'adjust') + '">' + (find ? '見つける' : '調整する') + '</span>'
-    + (find ? 'まだ管理していないキーワードから<b>注視すべきもの</b>を、止まっているキーワードから<b>復活すべきもの</b>を、見つけてもらう依頼です。できるエクセル＝「注視・復活候補一覧」（右はしに注視のチェックの欄）。入札の調整は、ここではしません。見つかったものは、注視に入れてメモを貼ります。メモの頭が今日の再評価日なので、管理中-KW一覧 の［⏰ 再評価日が来た分］にすぐ出ます。そこから［表示KW分析用データ］で、入札の調整を決めます。'
-            : '管理中-KW一覧 の<b>表に出ていたキーワード</b>' + (flt ? '（［' + escapeHtml(flt) + '］）' : '') + 'のうち、<b>今回 調整するもの</b>を決めてもらう依頼です。できるエクセル＝「調整一覧」。ふだんは［⏰ 再評価日が来た分］で絞ってから押します。止まっているキーワードは入れません。注視すべきもの・復活すべきものを探すときは、KW-日月別データ の［候補KW分析用データ］を使います。')
+  document.getElementById('kwana-h').textContent = '📦 ' + (mode === 'find' ? '復活KW分析用データ' : '表示KW分析用データ') + 'をダウンロードしました'; document.getElementById('kwana-pol').hidden = false;   // v5.98：同じ小窓を店舗分析用でも使うので、KW 用に戻す
+  document.getElementById('kwana-sub').innerHTML = '<span class="kwana-mode ' + (find ? 'find' : 'adjust') + '">' + (find ? '復活を探す' : '調整する') + '</span>'
+    + (find ? '<b>止まっているキーワード</b>から、<b>復活させるべきもの</b>を見つけてもらう依頼です。できるエクセル＝「復活候補一覧」（再開するときの入札の目安つき）。配信中のキーワードは、比べる材料として CSV に入れていますが、表には出てきません。注視に入れるかどうかは、KW-日月別データ の表を見て、自分でチェックを入れます。復活させたキーワードは、再開してメモを貼ると、管理中-KW一覧 に出ます。'
+            : src === 'KW個別' ? '<b>このキーワード1つ</b>について、<b>入札などを調整すべきか</b>を決めてもらう依頼です。できるエクセル＝「調整一覧」（1行）。中身は、管理中-KW一覧 の［表示KW分析用データ］と同じ形です。まとめて頼むときは、管理中-KW一覧 のほうを使います。'
+            : '管理中-KW一覧 の<b>表に出ていたキーワード</b>' + (flt ? '（［' + escapeHtml(flt) + '］）' : '') + 'のうち、<b>今回 調整するもの</b>を決めてもらう依頼です。できるエクセル＝「調整一覧」。ふだんは［⏰ 再評価日が来た分］で絞ってから押します。止まっているキーワードは入れません。復活させるべきものを探すときは、KW-日月別データ の［復活KW分析用データ］を使います。')
     + '<br>ダウンロードした CSV を GPT に添付し、下の依頼文を貼って送ってください。依頼文は書き直せます。店舗全体のデータ（出荷数・全体収支など）は、ヘッダーの［店舗分析用データ］（Excel）のほうです。';
-  document.getElementById('kwana-sum').innerHTML = 'ファイル：<b>' + escapeHtml(fn) + '</b><br>キーワード <b>' + B.nKw + '</b> 件' + (find ? '（うち、配信中で注視かメモありの ' + B.nManaged + ' 件は対象外。停止中 ' + B.nStop + ' 件を含む）' : '（うち、再評価日が来ているもの ' + B.kws.filter(x => x.due).length + ' 件）') + '・<b>' + B.rows.length.toLocaleString() + '</b> 行（1行＝1キーワードの1日ぶん）・期間 <b>' + d(B.from) + '〜' + d(B.to) + '</b>（③KWデータのある日ぜんぶ）';
+  document.getElementById('kwana-sum').innerHTML = 'ファイル：<b>' + escapeHtml(fn) + '</b><br>キーワード <b>' + B.nKw + '</b> 件' + (find ? '（うち、<b>停止中 ' + B.nStop + ' 件</b>が対象。配信中 ' + (B.nKw - B.nStop) + ' 件は比べる材料）' : '（うち、再評価日が来ているもの ' + B.kws.filter(x => x.due).length + ' 件）') + '・<b>' + B.rows.length.toLocaleString() + '</b> 行（1行＝1キーワードの1日ぶん）・期間 <b>' + d(B.from) + '〜' + d(B.to) + '</b>（③KWデータのある日ぜんぶ）';
   document.getElementById('kwana-pol-ta').value = (kwPolicy && kwPolicy.text) || '';
   document.getElementById('kwana-pol-at').textContent = (kwPolicy && kwPolicy.text && kwPolicy.at) ? d(kwPolicy.at).slice(5) + ' 記入' : '';
   document.getElementById('kwana-ta').value = kwAnaPrompt(src, B, fn, mode, flt);
@@ -15922,9 +15928,15 @@ function kwAnaFromKwView(){
 function kwAnaFromWatch(){
   const C = _kwwCsv; if (!C || !C.items.length) { toast('表に出ているキーワードがありません'); return; }
   const FL = { all: '全体', watch: '注視', memo: 'メモあり', due: '再評価日が来た分' };
-  const run = C.items.filter(x => !x.stopped);   // v5.99：止まっているKWは入れない（復活させるかどうかは、KW-日月別データの［表示KW分析用データ］で見る）
+  const run = C.items.filter(x => !x.stopped);   // v5.99：止まっているKWは入れない（復活させるかどうかは、KW-日月別データの［復活KW分析用データ］で見る）
   if (!run.length) { toast('表に出ているのは、止まっているキーワードだけです（表示KW分析用データには入れません）'); return; }
   kwAnaDownload('管理中-KW一覧', run.map(x => x.k.slice(2)), C.camp || '', 'adjust', FL[C.filter] || '全体');
+}
+// v6.09：KW 個別のモーダルの［表示KW分析用データ］＝このキーワード1つだけ（依頼文は「調整する」。src を 'KW個別' にして、1件用の言い回しにする）
+function kwAnaFromKwModal(){
+  const k = String((kwm && kwm.key) || ''); if (k.indexOf('M|') !== 0) return;
+  const p = k.slice(2).split('|');
+  kwAnaDownload('KW個別', [k.slice(2)], (p[2] || '') + '_' + (p[3] || ''), 'adjust');
 }
 let _kwwCsv = null;
 // v5.90：画面どおりの表の CSV（v5.65 の kwwCsvRows・kwwCsvDownload と［CSV］ボタン）はやめた。_kwwCsv は［表示KW分析用データ］（kwAnaFromWatch）が使う
@@ -15982,7 +15994,7 @@ function renderKwWatchView(){
     + '<div class="kwa-grp kww-fgrp"><div class="graph-seg sm kwa-seg" id="kww-filter">'
     + [['all', '全体', '注視か、メモがあるKW'], ['watch', '👁 注視', '注視しているKW'], ['memo', '📝 メモあり', 'メモがあるKW']].map(([v, l, tp]) => '<button type="button" data-v="' + v + '" class="' + (kwwFilter === v ? 'active' : '') + '" title="' + tp + '">' + l + ' <em>' + FN[v] + '</em></button>').join('') + '</div>'
     + '<button type="button" class="kww-due' + (kwwFilter === 'due' ? ' on' : (FN.due ? ' has' : '')) + '" id="kww-due" title="メモの頭の日付（再評価日）が、今日かそれより前のKW。押すとその分だけになり、もう一度押すと全体に戻ります">⏰ 再評価日が来た分 <em>' + FN.due + '</em></button>'
-    + (nStopC ? '<button type="button" class="kww-stopbtn' + (kwwShowStop ? ' on' : '') + '" id="kww-stop" title="止まっているKW（メモが残っているもの）は、ふだんこの表に出しません。押すと出します（もう一度押すと隠します）。止まっているKWを復活させるかどうかは、KW-日月別データの［候補KW分析用データ］で GPT に見てもらいます">' + (kwwShowStop ? '停止中も出している ✕' : '停止中も出す') + ' <em>' + nStopC + '</em></button>' : '') + '</div>'
+    + (nStopC ? '<button type="button" class="kww-stopbtn' + (kwwShowStop ? ' on' : '') + '" id="kww-stop" title="止まっているKW（メモが残っているもの）は、ふだんこの表に出しません。押すと出します（もう一度押すと隠します）。止まっているKWを復活させるかどうかは、KW-日月別データの［復活KW分析用データ］で GPT に見てもらいます">' + (kwwShowStop ? '停止中も出している ✕' : '停止中も出す') + ' <em>' + nStopC + '</em></button>' : '') + '</div>'
     + '<div class="kwa-grp" title="' + (kwwCustom ? '入札額は最新の値、ほかの数字は選んだ期間の合計' : '入札額は最新の値、ほかの数字はこの月の合計（途中の月はデータの最新日まで）') + '"><span class="kwa-lbl">月</span><select class="graph-select kwa-camp' + (kwwCustom ? ' dim' : '') + '" id="kww-month"' + (kwwCustom ? ' title="月を選ぶと、期間指定をやめてその月に戻ります"' : '') + '>'
     + (kwwCustom ? '<option value="" selected>月を選ぶ</option>' : '') + months.map(m => '<option value="' + m + '"' + (!kwwCustom && m === kwwMonth ? ' selected' : '') + '>' + kwMonthLabel(m) + '</option>').join('') + '</select>'
     + kwSegHtml('kww-range', [['custom', kwwCustom ? '期間指定 ✕' : '期間指定', kwwCustom ? '押すと期間指定をやめて、月の表示に戻ります' : '日付を選んで見る（もう一度押すとやめる）']], kwwCustom ? 'custom' : '')   // v5.95
@@ -16080,7 +16092,7 @@ function kwwMemoOpen(k){
   if (!bg) {
     bg = document.createElement('div'); bg.id = 'kww-memo-modal'; bg.className = 'kww-mm-bg';
     bg.innerHTML = '<div class="kww-mm-box"><div class="kww-mm-h"><b>メモ</b><span class="kww-mm-kw"></span></div><textarea class="kww-mm-ta" placeholder="例：26-1228再評価。1221-入札を¥80→¥60に下げた。1週間後にROASを確認"></textarea>'
-      + '<div class="kwmemo-re"><span class="kwmemo-re-l">再評価日</span><input type="date" class="graph-select kw-date kww-mm-red"><button type="button" class="utility kww-mm-reb" title="メモの頭に「26-1228再評価。」の形で入れます。もう再評価日があれば、日付だけ入れかえます。書いた日（1221- の形）が無ければ、今日の日付も入れます">頭に入れる</button><span class="kwmemo-re-n">この日が来ると、管理中-KW一覧の「再評価日が来た分」に出ます</span></div>'   // v5.97
+      + '<div class="kwmemo-re"><span class="kwmemo-re-l">再評価日</span><input type="date" class="graph-select kw-date kww-mm-red"><button type="button" class="utility kww-mm-reb" title="メモの先頭に「26-1228再評価。」の形で付けます。もう再評価日があれば、日付だけ入れかえます。書いた日（1221- の形）が無ければ、今日の日付も入れます">先頭に付ける</button><span class="kwmemo-re-n">この日が来ると、管理中-KW一覧の「再評価日が来た分」に出ます</span></div>'   // v5.97
       + '<div class="kww-mm-ft"><button type="button" class="utility kww-mm-cancel">やめる</button><button type="button" class="primary kww-mm-save">保存</button></div></div>';
     document.body.appendChild(bg);
     const close = () => { bg.hidden = true; };
