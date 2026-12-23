@@ -2755,6 +2755,7 @@
   table.acpt-table thead th:first-child { text-align: left; }
   table.acpt-table thead th small { display: block; font-weight: 500; color: #b45309; font-size: 11px; }
   table.acpt-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  table.acpt-table td.acpt-c { font-weight: 700; }   /* v6.15：成績の色が付いた数字（色は .kw-r-hi / -mid / -lo） */
   table.acpt-table td.cur, table.acpt-table th.cur { background: #faf5ff; }
   table.acpt-table td.acpt-n { text-align: left; font-weight: 600; max-width: 330px; overflow: hidden; text-overflow: ellipsis; }
   table.acpt-table td.acpt-n .acp-sub { display: inline; font-weight: 400; font-size: 11.5px; color: var(--text-tertiary); margin-left: 8px; }
@@ -3172,7 +3173,7 @@ body.cw-on .cw-has-rest { background-image: repeating-linear-gradient(135deg, rg
     <div class="name"><span class="ama">Ama</span><span class="check">check</span></div>
   </div>
   <button class="newtab-btn" id="open-newtab" title="商品マスタ画面を新しいタブで開く"><span class="nt-ico">↗</span> 新しいタブ</button>
-  <span class="version">v6.14</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
+  <span class="version">v6.15</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
   <!-- v4.47：ヘッダーの右は ADcheck v1.1514 の決まりで3つのまとまり（ときどき使う｜毎日の作業｜表示・データ）。塗りつぶしは主役（レポート追加＝ブランドの橙）と警告（赤・光る）だけ -->
   <div class="header-right">
     <div class="hg">
@@ -9936,13 +9937,28 @@ function acpRenderTrend(){
   let h = '<div class="acpt-bar"><span class="acpt-lbl">単位</span>' + seg('unit', [['month', '月別'], ['day', '日別']]) + (day ? seg('days', ACPT_DAYS) : '') + '<span class="acpt-lbl">見る数字</span><select class="graph-select acpt-sel" id="acpt-metric" onchange="acpTSet(\'metric\', this.value)" title="グラフと表に出す数字を選びます">' + ACPT_METRICS.map(([v, t]) => '<option value="' + v + '"' + (acpT.metric === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>' + '<span class="acpt-lbl">まとめ方</span>' + seg('group', [['camp', 'キャンペーンごと'], ['prod', '商品ごと']]) + '</div>';
   h += '<div class="acpt-chart">' + chart + '</div>';
   const th = T.yms.map((ym, i) => '<th class="' + (i === nM - 1 ? 'cur' : '') + '">' + (day ? mLabel(ym) : ((i === 0 || ym.slice(5) === '01') ? ym.slice(2, 4) + '/' : '') + mLabel(ym)) + (part(i) ? '<small>' + part(i) + '</small>' : '') + '</th>').join('');
-  const tds = arr => arr.map((a, i) => '<td class="num' + (i === nM - 1 ? ' cur' : '') + '">' + fmt(val(a)) + '</td>').join('');
+  // v6.15：数字に、成績の色を付ける
+  //   ROAS＝ほかの表と同じ決まり（300%以上＝緑／200〜299%＝黄土色／199%以下＝赤。kwJudgeOf）
+  //   売上・注文・クリック・CVR＝その行の平均より2割以上 多い＝緑／2割以上 少ない＝赤。CPC＝逆（安い＝緑／高い＝赤）。広告費＝色なし（多い少ないに良し悪しが無い）
+  //   平均は、途中の月を入れずに、数字のある期間が3つ以上あるときだけ。足し算の数字（売上・注文・クリック）は、途中の月に色を付けない
+  const tdCls = (vs, i) => { const v = vs[i]; if (v == null) return '';
+    if (met === 'roas') return ' acpt-c ' + kwCls(kwJudgeOf(v / 100));
+    if (met === 'cost') return '';
+    if (!ratio && part(i)) return '';
+    const base = vs.filter((x, j) => x != null && !part(j)); if (base.length < 3) return '';
+    const avg = base.reduce((a, b) => a + b, 0) / base.length; if (!(avg > 0)) return '';
+    const up = v >= avg * 1.2, dn = v <= avg * 0.8, good = met === 'cpc' ? dn : up, bad = met === 'cpc' ? up : dn;
+    return good ? ' acpt-c kw-r-hi' : bad ? ' acpt-c kw-r-lo' : ''; };
+  const tds = arr => { const vs = arr.map(val); return vs.map((v, i) => '<td class="num' + (i === nM - 1 ? ' cur' : '') + tdCls(vs, i) + '">' + fmt(v) + '</td>').join(''); };
   h += '<div class="acpt-wrap"><table class="acpt-table" data-cw-off="1"><thead><tr><th style="text-align:left !important">' + (acpT.group === 'prod' ? '商品' : 'キャンペーン') + '<span class="acpt-hl">■を押すとグラフに出ます</span><button class="acpt-chip-all" onclick="acpTAll(true)">すべて</button><button class="acpt-chip-all" onclick="acpTAll(false)">外す</button></th>' + th + '</tr></thead><tbody>'
     + series.map((s, i) => '<tr class="acpt-row"><td class="acpt-n" onclick="acpTToggle(' + i + ')" title="押すと、グラフにこの線を出す／外す"><span class="acpt-sw' + (acpT.off[s.key] ? '' : ' on') + '" style="--cc:' + s.color + '">' + (acpT.off[s.key] ? '' : '✓') + '</span>'
       + (s.isNew ? '<span class="acp-new">新規</span>' : '') + escapeHtml(s.name) + '<span class="acp-sub">' + escapeHtml(s.sub) + '</span></td>' + tds(s.m) + '</tr>').join('')
     + '<tr class="acpt-tot"><td class="acpt-n" onclick="acpTToggle(-1)" title="押すと、グラフに合計の線（黒の点線）を出す／外す"><span class="acpt-sw' + (acpT.tot ? ' on' : '') + '" style="--cc:#111827">' + (acpT.tot ? '✓' : '') + '</span>合計</td>' + tds(tot) + '</tr>'
     + '</tbody></table></div>';
-  h += '<div class="acp-foot">・数字は①広告データ（キャンペーン別・日別）' + (day ? 'の日ごとの数字' : 'を月ごとに足したもの') + 'です。全-広告別データの表と同じ元です。<br>'
+  h += '<div class="acp-foot">・<b>表の数字の色</b>：' + (met === 'roas' ? '<span class="kw-r-hi">緑＝300%以上</span>／<span class="kw-r-mid">黄土色＝200〜299%</span>／<span class="kw-r-lo">赤＝199%以下</span>（ほかの表と同じ決まり）。'
+      : met === 'cost' ? '広告費には色を付けていません（多い・少ないに、良し悪しが無いため）。'
+      : 'その行の平均とくらべて、<span class="kw-r-hi">緑＝2割以上 ' + (met === 'cpc' ? '安い' : '多い（高い）') + '</span>／<span class="kw-r-lo">赤＝2割以上 ' + (met === 'cpc' ? '高い' : '少ない（低い）') + '</span>。平均に近いものは黒のままです。' + (ratio ? '' : '途中の月には色を付けていません。')) + '<br>'
+    + '・数字は①広告データ（キャンペーン別・日別）' + (day ? 'の日ごとの数字' : 'を月ごとに足したもの') + 'です。全-広告別データの表と同じ元です。<br>'
     + (day ? '・日別は、データの最終日までの ' + nM + ' 日ぶんです（上の 30日・60日・90日 で変えられます）。直近の日は売上があとから増えるので、右はしの ROAS は低めに出ます。1日ごとの ROAS は上下が大きいので、流れは月別か、長めの日数で見てください。表は横に長いので、開いたときはいちばん新しい日（右はし）を出しています。<br>'
            : '・「途中」の月は、その日までの数字です（グラフでは白抜きの点）。ほかの月とそのまま比べると少なく見えます。ROAS・CPC・CVR は途中の月でも比べられますが、直近の日は売上があとから増えるので、ROAS は低めに出ます。<br>')
     + '・いま止まっているキャンペーンの行は出していません（商品ごとは、動いているキャンペーンが1つも無い商品を出していません）。商品ごとの行には、その商品の止まっているキャンペーンの過去の数字が入っています。<br>'
