@@ -2752,6 +2752,8 @@
   .acpt-seg button.on { background: #7c3aed; color: #fff; }
   .acpt-bar select.acpt-sel { height: 34px; min-width: 110px; padding: 0 30px 0 12px; font-size: 13.5px; font-weight: 700; color: #6d28d9; border-color: #c4b5fd; }
   .acpt-bar .acpt-lbl { font-size: 12.5px; color: var(--text-tertiary); margin-right: -10px; }
+  .acpt-tip { position: fixed; z-index: 9999; pointer-events: none; background: #111827; color: #fff; border-radius: 5px; padding: 1px 6px; font-size: 12px; font-weight: 700; line-height: 1.5; white-space: nowrap; }   /* v6.18：推移グラフの点の吹き出し。v6.19：数字だけの小さな札に */
+  .acpt-tip[hidden] { display: none; }
   .acpt-chart { border: 1px solid var(--border); border-radius: 10px; padding: 8px 6px 2px; margin-bottom: 12px; background: #fff; }
   .acpt-chart svg { display: block; width: 100%; height: auto; }
   .acpt-wrap { overflow-x: auto; }
@@ -3179,7 +3181,7 @@ body.cw-on .cw-has-rest { background-image: repeating-linear-gradient(135deg, rg
     <div class="name"><span class="ama">Ama</span><span class="check">check</span></div>
   </div>
   <button class="newtab-btn" id="open-newtab" title="商品マスタ画面を新しいタブで開く"><span class="nt-ico">↗</span> 新しいタブ</button>
-  <span class="version">v6.17</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
+  <span class="version">v6.19</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
   <!-- v4.47：ヘッダーの右は ADcheck v1.1514 の決まりで3つのまとまり（ときどき使う｜毎日の作業｜表示・データ）。塗りつぶしは主役（レポート追加＝ブランドの橙）と警告（赤・光る）だけ -->
   <div class="header-right">
     <div class="hg">
@@ -9866,6 +9868,7 @@ function acpOpenTrend(opt){
 function acpGraphOpen(i){ const g = _acpGraphKeys[i]; if (g) acpOpenTrend({ unit: 'day', group: g.group, only: g.only }); }
 function acpCloseTrend(){
   const m = document.getElementById('acp-trend-modal'); if (m.hidden) return; m.hidden = true;
+  { const tp = document.getElementById('acpt-tip'); if (tp) tp.hidden = true; }   // v6.18
   try { acpMarkRows(); } catch (e) {}
 }
 // v6.02：推移グラフを閉じたら、グラフに出していた行（■にチェックがあった行）を、表で光らせる。行の 📈 から開いたときだけ（上のボタンから開いたときは全部の行なので、光らせない）
@@ -9948,7 +9951,9 @@ function acpRenderTrend(){
   lines.forEach(l => { let d = '', pen = false; l.v.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); pen = true; });
     g += '<path d="' + d + '" fill="none" stroke="' + l.color + '" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"' + (l.dash ? ' stroke-dasharray="' + l.dash + '"' : '') + '/>';
     l.v.forEach((v, i) => { if (v == null) return; const hollow = !!part(i);
-      g += '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(v).toFixed(1) + '" r="' + (day && nM > 35 ? 2.4 : day ? 3.2 : 4) + '" fill="' + (hollow ? '#fff' : l.color) + '" stroke="' + l.color + '" stroke-width="' + (day && nM > 35 ? 1.4 : 2) + '"><title>' + escapeHtml(l.name) + '　' + keyTxt(T.yms[i]) + (hollow ? '（' + part(i) + '）' : '') + '　' + fmt(v) + '</title></circle>'; }); });
+      g += '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(v).toFixed(1) + '" r="' + (day && nM > 35 ? 2.4 : day ? 3.2 : 4) + '" fill="' + (hollow ? '#fff' : l.color) + '" stroke="' + l.color + '" stroke-width="' + (day && nM > 35 ? 1.4 : 2) + '" pointer-events="none"/>'
+        // v6.18：点にカーソルを合わせたら、すぐ数字を出す（前は <title>＝ブラウザの吹き出しで、出るまで1秒ほどかかった）。当たりを広くするため、見えない大きめの丸を重ねる
+        + '<circle class="acpt-hit" cx="' + X(i).toFixed(1) + '" cy="' + Y(v).toFixed(1) + '" r="' + (day && nM > 35 ? 6 : 10) + '" fill="transparent" data-v="' + escapeHtml(fmt(v)) + '" data-n="' + escapeHtml(l.name) + '" data-k="' + escapeHtml(keyTxt(T.yms[i]) + (hollow ? '（' + part(i) + '）' : '')) + '" data-c="' + l.color + '"/>'; }); });
   const chart = lines.length ? '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img">' + g + '</svg>' : '<div class="empty-state" style="padding:40px 0;">下の表の左の■を押すと、その線が出ます。</div>';
   // --- 表
   const seg = (k, list) => '<span class="acpt-seg">' + list.map(([v, t]) => '<button class="' + (acpT[k] === v ? 'on' : '') + '" onclick="acpTSet(\'' + k + '\',\'' + v + '\')">' + t + '</button>').join('') + '</span>';
@@ -9985,6 +9990,20 @@ function acpRenderTrend(){
     + '・「—」＝その' + (day ? '日' : '月') + 'にそのキャンペーンのデータが無い（まだ始めていない・もう出てこない）。' + (day ? '' : '新しい方から ' + ACPT_MAX_MONTHS + ' か月ぶんを出しています。') + '</div>';
   const keepL = (() => { const w0 = body.querySelector('.acpt-wrap'); if (!w0 || acpRenderTrend._unit !== acpT.unit + acpT.days) return null; return (w0.scrollLeft + w0.clientWidth >= w0.scrollWidth - 4) ? 1e9 : w0.scrollLeft; })();   // 右はしにいたら、右はしのまま（数字の幅が変わっても）
   body.innerHTML = h;
+  // v6.18：グラフの点の吹き出し（#acpt-tip。カーソルが点に入ったらすぐ出し、出たらすぐ消す）
+  (function(){
+    const ch = body.querySelector('.acpt-chart'); if (!ch) return;
+    let tip = document.getElementById('acpt-tip'); if (!tip) { tip = document.createElement('div'); tip.id = 'acpt-tip'; tip.className = 'acpt-tip'; tip.hidden = true; document.body.appendChild(tip); }
+    tip.hidden = true;
+    const show = el => { const r = el.getBoundingClientRect();
+      tip.textContent = el.dataset.v;   // v6.19：数字だけ（「400%」）。期間とキャンペーン名は出さない
+      tip.hidden = false; const tw = tip.offsetWidth, th = tip.offsetHeight, cx = r.left + r.width / 2;
+      let x = cx - tw / 2, y = r.top - th - 6; if (y < 4) y = r.bottom + 6; x = Math.max(4, Math.min(x, window.innerWidth - tw - 4));
+      tip.style.left = x + 'px'; tip.style.top = y + 'px'; };
+    ch.addEventListener('mouseover', e => { const el = e.target.closest ? e.target.closest('.acpt-hit') : null; if (el) show(el); });
+    ch.addEventListener('mouseout', e => { if (e.target.classList && e.target.classList.contains('acpt-hit')) tip.hidden = true; });
+    ch.addEventListener('mouseleave', () => { tip.hidden = true; });
+  })();
   { const w1 = body.querySelector('.acpt-wrap'); if (w1) w1.scrollLeft = keepL != null ? keepL : (day ? w1.scrollWidth : 0); acpRenderTrend._unit = acpT.unit + acpT.days; }   // v6.00：日別は右はし（新しい日）から。■を押したときは横の位置をそのまま
 }
 function acpOpenKw(i){ const M = renderAdCampView._m; const r = M && M.rows[i]; if (!r) return; kwCamp = r.name; switchView('adkw'); }
