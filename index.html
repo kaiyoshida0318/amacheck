@@ -3172,7 +3172,7 @@ body.cw-on .cw-has-rest { background-image: repeating-linear-gradient(135deg, rg
     <div class="name"><span class="ama">Ama</span><span class="check">check</span></div>
   </div>
   <button class="newtab-btn" id="open-newtab" title="商品マスタ画面を新しいタブで開く"><span class="nt-ico">↗</span> 新しいタブ</button>
-  <span class="version">v6.13</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
+  <span class="version">v6.14</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
   <!-- v4.47：ヘッダーの右は ADcheck v1.1514 の決まりで3つのまとまり（ときどき使う｜毎日の作業｜表示・データ）。塗りつぶしは主役（レポート追加＝ブランドの橙）と警告（赤・光る）だけ -->
   <div class="header-right">
     <div class="hg">
@@ -9564,7 +9564,7 @@ function setSalePartMode(on){
 // 表示と同じく％に丸めてから判定（199.6% は 200% と表示されるので黄土色）
 function kwJudgeOf(roas){ if (roas == null) return ''; const p = Math.round(roas * 100); return p >= 300 ? 'hi' : (p >= 200 ? 'mid' : 'lo'); }
 const kwCls = j => (j ? 'kw-r-' + j : '');
-let kwRange = 'day';              // 'day'（日別・既定）| 'month'（月別）| 'last30' | 'settled30'（v5.21：確定30日）| 'custom'（v2.95：既定は日別の最新日）
+let kwRange = 'month';            // v6.14：既定を月別（データのある最新の月）に。前は 'day'（日別の最新日）。 'day'（日別）| 'month'（月別・既定）| 'last30' | 'settled30'（v5.21：確定30日）| 'custom'（v2.95：既定は日別の最新日）
 let kwMonth = null;               // 'YYYY-MM'（null＝データのある最新の月）
 let kwDay = null;                 // 'YYYY-MM-DD'（kwRange='day' のとき。null＝データの最新日に自動で合わせる）
 let kwFrom = null, kwTo = null;   // custom 用 'YYYY-MM-DD'
