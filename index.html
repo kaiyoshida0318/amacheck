@@ -1777,6 +1777,10 @@
   .kww-seg button.xr-l.active { background: #3b82f6; } .kww-seg button.xr-s.active { background: #8b5cf6; }
   .kww-set-r b.xr-l { color: #1d4ed8; } .kww-set-r b.xr-s { color: #6d28d9; }
   #kww-month.dim { opacity: 0.5; }
+  /* v6.20：管理中-KW一覧の 日別｜月別｜期間指定。選んでいるものに色（KW-日月別データと同じ色：日別＝緑 #0d9488／月別＝灰 #64748b／期間指定＝だいだい #ea580c） */
+  .kww-tools .graph-select.kwa-camp.kww-psel { min-width: 0; width: auto; max-width: 240px; font-weight: 700; color: #334155; }
+  .kww-tools .graph-select.kwa-camp.kww-psel.on { border-color: var(--c); color: var(--c); box-shadow: 0 0 0 1px var(--c); }
+  #kww-range button.active { background: #ea580c !important; border-color: #ea580c !important; color: #fff !important; }
   .kwa-tools .graph-select.kwa-camp#kww-month { min-width: 0; width: auto; padding: 0 30px 0 12px; }   /* v5.22：月のドロップダウンは中身（一番長い月の名前）にぴったりの幅 */
   .kwa-sep { width: 1px; align-self: stretch; background: var(--border); }
   .kwa-flex { flex: 1 1 0; min-width: 0; } .kww-of { font-weight: 400; color: var(--text-tertiary); margin-left: 2px; }
@@ -3181,7 +3185,7 @@ body.cw-on .cw-has-rest { background-image: repeating-linear-gradient(135deg, rg
     <div class="name"><span class="ama">Ama</span><span class="check">check</span></div>
   </div>
   <button class="newtab-btn" id="open-newtab" title="商品マスタ画面を新しいタブで開く"><span class="nt-ico">↗</span> 新しいタブ</button>
-  <span class="version">v6.19</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
+  <span class="version">v6.20</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
   <!-- v4.47：ヘッダーの右は ADcheck v1.1514 の決まりで3つのまとまり（ときどき使う｜毎日の作業｜表示・データ）。塗りつぶしは主役（レポート追加＝ブランドの橙）と警告（赤・光る）だけ -->
   <div class="header-right">
     <div class="hg">
@@ -15764,6 +15768,7 @@ let kwwCamp = '';   // v5.66：管理中-KW一覧のキャンペーン（空＝�
 let kwwShowStop = false;   // v5.99：管理中-KW一覧で、止まっているKWも出すか（ふだんは出さない。保存しない）
 let kwwFilter = 'all';   // 管理中-KW一覧の絞りこみ。v6.17：'all'｜'due'（再評価日が来た）｜'wait'（再評価日の前）｜'nodate'（再評価日なし）。前は all｜watch｜memo｜due。保存しない
 let kwwWatchOnly = false;   // v6.17：「注視だけ」のチェック（どの絞りこみとも組み合わせる。保存しない）
+let kwwDay = '';   // v6.20：管理中-KW一覧の「日別」で選んだ日（空＝日別ではない。保存しない）。期間は 日別｜月別（既定＝最新の月）｜期間指定 の3つ
 let kwwCustom = false, kwwFrom = null, kwwTo = null;   // v5.95：管理中-KW一覧の期間指定（保存しない。入っている間は、月の代わりにこの期間の合計）
 let kwwSortKey = 'memo', kwwSortDir = 'asc', kwwMonth = '', kwwXR = { last30: false, settled30: false };   // v5.25：kwwXR＝ROAS の右に足す列（直近30日ROAS・確定30日ROAS。片方・両方・なし）。数字は月のまま（v5.24 の kwwMode は廃止）   // v5.12：最初はメモの先頭の日付の古い順（以前は注視チェック日の古い順）
 // v5.12：メモの先頭に書いた日付を数（yyyymmdd）にする。読めないときは null（並べると一番下）
@@ -16110,6 +16115,8 @@ function renderKwWatchView(){
   const [mf0, mt0] = kwMonthRangeOf(kwwMonth);
   // v5.95：期間指定（KW-日月別データ・KW-全体データと同じ形）。逆なら入れ替え、データのある範囲に収める
   let mf = mf0, mt = mt0;
+  if (kwwCustom) kwwDay = '';
+  if (kwwDay) { if (ix.ds.indexOf(kwwDay) < 0) kwwDay = ix.ds[ix.ds.length - 1]; mf = mt = kwwDay; }   // v6.20：日別＝その1日
   if (kwwCustom) { if (!kwwFrom || !kwwTo) { kwwFrom = mf0; kwwTo = mt0; }
     let f = kwwFrom <= kwwTo ? kwwFrom : kwwTo, t2 = kwwFrom <= kwwTo ? kwwTo : kwwFrom; const d0 = ix.ds[0], d1 = ix.ds[ix.ds.length - 1];
     if (f < d0) f = d0; if (t2 > d1) t2 = d1; if (t2 < f) t2 = f; mf = f; mt = t2; kwwFrom = f; kwwTo = t2; }   // 入れ替え・収めた結果を覚える（日付欄に出ている値とそろえる）
@@ -16142,8 +16149,12 @@ function renderKwWatchView(){
       .map(([v, l, tp]) => '<button type="button" data-v="' + v + '"' + (v === 'due' ? ' id="kww-due"' : '') + ' class="' + (kwwFilter === v ? 'active' : '') + (v === 'due' && FN.due ? ' has' : '') + '" title="' + tp + '">' + l + ' <em>' + FN[v] + '</em></button>').join('') + '</div>'
     + '<label class="kww-wonly" title="注視に入れているKWだけにします。左の絞りこみと組み合わせて使えます"><input type="checkbox" id="kww-wonly"' + (kwwWatchOnly ? ' checked' : '') + '>注視だけ <em>' + nWatchC + '</em></label>'
     + (nStopC ? '<button type="button" class="kww-stopbtn' + (kwwShowStop ? ' on' : '') + '" id="kww-stop" title="止まっているKW（メモが残っているもの）は、ふだんこの表に出しません。押すと出します（もう一度押すと隠します）。止まっているKWを復活させるかどうかは、KW-日月別データの［復活KW分析用データ］で GPT に見てもらいます">' + (kwwShowStop ? '停止中も出している ✕' : '停止中も出す') + ' <em>' + nStopC + '</em></button>' : '') + '</div>'
-    + '<div class="kwa-grp" title="' + (kwwCustom ? '入札額は最新の値、ほかの数字は選んだ期間の合計' : '入札額は最新の値、ほかの数字はこの月の合計（途中の月はデータの最新日まで）') + '"><span class="kwa-lbl">月</span><select class="graph-select kwa-camp' + (kwwCustom ? ' dim' : '') + '" id="kww-month"' + (kwwCustom ? ' title="月を選ぶと、期間指定をやめてその月に戻ります"' : '') + '>'
-    + (kwwCustom ? '<option value="" selected>月を選ぶ</option>' : '') + months.map(m => '<option value="' + m + '"' + (!kwwCustom && m === kwwMonth ? ' selected' : '') + '>' + kwMonthLabel(m) + '</option>').join('') + '</select>'
+    + '<div class="kwa-grp" title="' + (kwwDay ? '入札額は最新の値、ほかの数字は選んだ1日の数字' : kwwCustom ? '入札額は最新の値、ほかの数字は選んだ期間の合計' : '入札額は最新の値、ほかの数字はこの月の合計（途中の月はデータの最新日まで）') + '"><span class="kwa-lbl">期間</span>'
+    // v6.20：日別｜月別｜期間指定 の3つを並べる（KW-日月別データと同じ並び。選んでいないほうは「日別」「月別」とだけ出して、うすくする）
+    + '<select class="graph-select kwa-camp kww-psel' + (kwwDay ? ' on' : '') + '" id="kww-day" style="--c:#0d9488" title="1日を選ぶ">' + (kwwDay ? '' : '<option value="" selected>日別</option>')
+    + (() => { let o = '', cur = ''; ix.ds.slice().reverse().forEach(d => { const ym = d.slice(0, 7); if (ym !== cur) { if (cur) o += '</optgroup>'; o += '<optgroup label="' + (+ym.slice(0, 4)) + '年' + (+ym.slice(5, 7)) + '月">'; cur = ym; } o += '<option value="' + d + '"' + (d === kwwDay ? ' selected' : '') + '>' + graphPeriodText(d).slice(5) + (d === ix.ds[ix.ds.length - 1] ? '　最新' : '') + '</option>'; }); return o + (cur ? '</optgroup>' : ''); })() + '</select>'
+    + '<select class="graph-select kwa-camp kww-psel' + (kwwCustom || kwwDay ? '' : ' on') + '" id="kww-month" style="--c:#64748b" title="月を選ぶ（その月の合計）">'
+    + (kwwCustom || kwwDay ? '<option value="" selected>月別</option>' : '') + months.map(m => '<option value="' + m + '"' + (!kwwCustom && !kwwDay && m === kwwMonth ? ' selected' : '') + '>' + kwMonthLabel(m) + '</option>').join('') + '</select>'
     + kwSegHtml('kww-range', [['custom', kwwCustom ? '期間指定 ✕' : '期間指定', kwwCustom ? '押すと期間指定をやめて、月の表示に戻ります' : '日付を選んで見る（もう一度押すとやめる）']], kwwCustom ? 'custom' : '')   // v5.95
     + (kwwCustom ? '<span class="graph-range"><input type="date" class="graph-select kw-date" id="kww-from" value="' + mf + '" min="' + ix.ds[0] + '" max="' + ix.ds[ix.ds.length - 1] + '"> ～ <input type="date" class="graph-select kw-date" id="kww-to" value="' + mt + '" min="' + ix.ds[0] + '" max="' + ix.ds[ix.ds.length - 1] + '"></span><span class="graph-note" style="margin-left:0;">' + kwwSpan + '日</span>' : '')
     + '<div class="graph-seg sm kww-seg" id="kww-xr">' + XDEF.map(([v, , l, tp, xc]) => '<button type="button" data-v="' + v + '" class="' + xc + (kwwXR[v] ? ' active' : '') + '" aria-pressed="' + (kwwXR[v] ? 'true' : 'false') + '" title="' + escapeHtml((kwwXR[v] ? '押すと列を消す。' : '押すと ROAS の右に列を足す。') + tp) + '"><span class="kww-xm">' + (kwwXR[v] ? '✓' : '＋') + '</span>' + l + 'ROAS</button>').join('') + '</div>'   // v5.25：片方・両方・なし（それぞれ押すたびに入れる／消す）
@@ -16156,7 +16167,7 @@ function renderKwWatchView(){
   _kwwCsv = { items, month: kwwMonth, xOn, XR, camp: kwwCamp, filter: kwwFilter, total: itemsAll.length };
   h += '<div class="table-wrap kw-wrap kwa-wrap kww-wrap"><table class="kw-table kwa-table kww-table"><thead><tr>' + th('target', 'キーワード／ターゲット', 'kw-t') + th('match', 'マッチ', 'kw-m') + th('campaign', 'キャンペーン', 'kw-c')   /* v5.67：商品の列をやめ、KW の列を KW-日月別データと同じ3列に */
     + th('bid', '入札額<span class="kwa-hs">最新</span>', 'num') + th('at', '注視<br>チェック日')
-    + KWW_COLS.map(([k, l]) => th(k, k === 'roas' && xOn.length ? 'ROAS<span class="kwa-hs">' + (kwwCustom ? kwwPLabel : (+kwwMonth.slice(5, 7)) + '月') + '</span>' : l, 'num') + (k === 'roas' ? xOn.map(d => th(d[1], 'ROAS<span class="kwa-hs">' + d[2] + '</span>', 'num kww-xrh ' + d[4])).join('') : '')).join('')   /* v5.25：ROAS の右に 直近30日・確定30日 */
+    + KWW_COLS.map(([k, l]) => th(k, k === 'roas' && xOn.length ? 'ROAS<span class="kwa-hs">' + (kwwDay ? (+kwwDay.slice(5, 7)) + '/' + (+kwwDay.slice(8)) : kwwCustom ? kwwPLabel : (+kwwMonth.slice(5, 7)) + '月') + '</span>' : l, 'num') + (k === 'roas' ? xOn.map(d => th(d[1], 'ROAS<span class="kwa-hs">' + d[2] + '</span>', 'num kww-xrh ' + d[4])).join('') : '')).join('')   /* v5.25：ROAS の右に 直近30日・確定30日 */
     + th('memo', 'メモ<span class="kwa-hs">先頭の日付</span>', 'kww-memoh') + '<th class="kww-xh">注視</th></tr></thead><tbody>';   // v4.04：外すの列の見出し。v5.65：v5.25 で入れたコメント（//）がこの行の後ろを全部消していて、メモ・注視の見出しと </thead><tbody> が出ていなかった（行が全部 thead の中に入っていた）のを直した
   const cb = (c, inner, left) => '<span class="kww-cb' + (left ? ' l' : '') + '" data-c="' + c + '">' + inner + '</span>';   // v5.68：列の中身のかたまり（幅は kwwAlignCols がその列でいちばん広いものにそろえる）
   items.forEach(x => {
@@ -16187,8 +16198,9 @@ function renderKwWatchView(){
   const wrap = body.querySelector('.kwa-wrap'); if (wrap && keepTop) wrap.scrollTop = keepTop;
 
   const on = (sel, ev, fn) => { const el = body.querySelector(sel); if (el) el.addEventListener(ev, fn); };
-  on('#kww-month', 'change', e => { if (!e.target.value) return; kwwMonth = e.target.value; kwwCustom = false; renderKwWatchView(); });   // v5.95：月を選ぶと期間指定をやめる
-  body.querySelectorAll('#kww-range button').forEach(b => b.addEventListener('click', () => { kwwCustom = !kwwCustom; if (kwwCustom && !kwwFrom) { kwwFrom = mf0; kwwTo = mt0; } renderKwWatchView(); }));   // v5.95
+  on('#kww-day', 'change', e => { if (!e.target.value) return; kwwDay = e.target.value; kwwCustom = false; renderKwWatchView(); });   // v6.20：日を選ぶと、月別・期間指定をやめる
+  on('#kww-month', 'change', e => { if (!e.target.value) return; kwwMonth = e.target.value; kwwCustom = false; kwwDay = ''; renderKwWatchView(); });   // v5.95：月を選ぶと期間指定をやめる
+  body.querySelectorAll('#kww-range button').forEach(b => b.addEventListener('click', () => { kwwCustom = !kwwCustom; if (kwwCustom) kwwDay = ''; if (kwwCustom && !kwwFrom) { kwwFrom = mf0; kwwTo = mt0; } renderKwWatchView(); }));   // v5.95
   on('#kww-from', 'change', e => { if (e.target.value) { kwwFrom = e.target.value; renderKwWatchView(); } });
   on('#kww-to', 'change', e => { if (e.target.value) { kwwTo = e.target.value; renderKwWatchView(); } });
   on('#kww-ana', 'click', () => kwAnaFromWatch());   // v5.89
