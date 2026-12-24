@@ -1777,9 +1777,10 @@
   .kww-seg button.xr-l.active { background: #3b82f6; } .kww-seg button.xr-s.active { background: #8b5cf6; }
   .kww-set-r b.xr-l { color: #1d4ed8; } .kww-set-r b.xr-s { color: #6d28d9; }
   #kww-month.dim { opacity: 0.5; }
-  /* v6.20：管理中-KW一覧の 日別｜月別｜期間指定。選んでいるものに色（KW-日月別データと同じ色：日別＝緑 #0d9488／月別＝灰 #64748b／期間指定＝だいだい #ea580c） */
+  /* v6.20：管理中-KW一覧の 日別｜月別｜期間指定。選んでいるものに色（KW-日月別データと同じ色。v6.23：日別・月別＝紫 #7c3aed／期間指定＝だいだい #ea580c） */
   .kww-tools .graph-select.kwa-camp.kww-psel { min-width: 0; width: auto; max-width: 240px; font-weight: 700; color: #334155; }
-  .kww-tools .graph-select.kwa-camp.kww-psel.on { border-color: var(--c); color: var(--c); box-shadow: 0 0 0 1px var(--c); }
+  .kww-tools .graph-select.kwa-camp.kww-psel.on { border-color: var(--purple); color: #fff; background-color: var(--purple); box-shadow: none; }
+  .kww-tools .graph-select.kwa-camp.kww-psel.on option, .kww-tools .graph-select.kwa-camp.kww-psel.on optgroup { color: var(--black); background: #fff; }
   #kww-range button.active { background: #ea580c !important; border-color: #ea580c !important; color: #fff !important; }
   .kwa-tools .graph-select.kwa-camp#kww-month { min-width: 0; width: auto; padding: 0 30px 0 12px; }   /* v5.22：月のドロップダウンは中身（一番長い月の名前）にぴったりの幅 */
   .kwa-sep { width: 1px; align-self: stretch; background: var(--border); }
@@ -2174,7 +2175,9 @@
   .kwp-l { font-size: 11.5px; color: #64748b; font-weight: 700; }
   .kwp-sel { height: 26px; font-size: 12.5px; font-weight: 700; border: 1px solid #d1d5db; border-radius: 6px; padding: 0 24px 0 9px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%2364748b'/%3E%3C/svg%3E") no-repeat right 8px center; color: #334155; appearance: none; -webkit-appearance: none; font-family: inherit; cursor: pointer; }
   .kwp-sel:hover { border-color: #94a3b8; }
-  .kwp-sel.on { border-color: var(--c); color: var(--c); box-shadow: 0 0 0 1px var(--c); }
+  /* v6.24：選んでいる 日別・月別＝紫のベタ塗りに白い字（KW-全体データの選択欄と同じ見た目）。期間指定＝だいだい */
+  .kwp-sel.on { border-color: var(--purple); color: #fff; box-shadow: none; background-color: var(--purple); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23ffffff'/%3E%3C/svg%3E"); }
+  .kwp-sel.on option, .kwp-sel.on optgroup { color: var(--black); background: #fff; }
   .kwp-seg { display: inline-flex; background: #fff; border: 1px solid #d1d5db; border-radius: 7px; padding: 2px; gap: 2px; }
   .kwp-seg button { border: 0; background: transparent; font-size: 12.5px; font-weight: 700; padding: 3px 11px; border-radius: 5px; color: #475569; font-family: inherit; cursor: pointer; }
   .kwp-seg button:hover:not(.on) { background: #f1f5f9; }
@@ -3185,7 +3188,7 @@ body.cw-on .cw-has-rest { background-image: repeating-linear-gradient(135deg, rg
     <div class="name"><span class="ama">Ama</span><span class="check">check</span></div>
   </div>
   <button class="newtab-btn" id="open-newtab" title="商品マスタ画面を新しいタブで開く"><span class="nt-ico">↗</span> 新しいタブ</button>
-  <span class="version">v6.22</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
+  <span class="version">v6.24</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
   <!-- v4.47：ヘッダーの右は ADcheck v1.1514 の決まりで3つのまとまり（ときどき使う｜毎日の作業｜表示・データ）。塗りつぶしは主役（レポート追加＝ブランドの橙）と警告（赤・光る）だけ -->
   <div class="header-right">
     <div class="hg">
@@ -10279,8 +10282,8 @@ function renderAdKwView(){
       + '<span class="kw-psep">｜</span><span class="kw-pctx">' + crumbType + ' › ' + (kwKind === 'all' ? 'すべての種別' : escapeHtml(kwKind)) + ' › ' + (kwCamp ? escapeHtml(kwCamp) : '全キャンペーン') + (kwSearch.trim() ? '　検索「' + escapeHtml(kwSearch.trim()) + '」' : '') + '</span>'
       // v5.31：帯の右に期間の切り替え（上の「期間」の段と同じ動き。ヘッダー2を隠してスクロールしたままでも変えられる）
       + '<span class="kwp-ctl"><span class="kwp-l">期間を変える</span>'
-      + '<select class="kwp-sel' + (dayMode ? ' on' : '') + '" id="kwp-day" style="--c:#0d9488" title="1日を選ぶ">' + (dayMode ? '' : '<option value="" selected>日別</option>') + dayOpts + '</select>'
-      + '<select class="kwp-sel' + (kwRange === 'month' ? ' on' : '') + '" id="kwp-month" style="--c:#64748b" title="年月を選ぶ">' + (kwRange === 'month' ? '' : '<option value="" selected>月別</option>') + kwMonthsWithData().map(ym => '<option value="' + ym + '"' + (kwRange === 'month' && ym === curYm ? ' selected' : '') + '>' + kwMonthLabel(ym) + '</option>').join('') + '</select>'
+      + '<select class="kwp-sel' + (dayMode ? ' on' : '') + '" id="kwp-day" style="--c:#7c3aed" title="1日を選ぶ">' + (dayMode ? '' : '<option value="" selected>日別</option>') + dayOpts + '</select>'
+      + '<select class="kwp-sel' + (kwRange === 'month' ? ' on' : '') + '" id="kwp-month" style="--c:#7c3aed" title="年月を選ぶ">' + (kwRange === 'month' ? '' : '<option value="" selected>月別</option>') + kwMonthsWithData().map(ym => '<option value="' + ym + '"' + (kwRange === 'month' && ym === curYm ? ' selected' : '') + '>' + kwMonthLabel(ym) + '</option>').join('') + '</select>'
       + '<span class="kwp-seg" id="kwp-range"><button type="button" data-v="custom" class="' + (kwRange === 'custom' ? 'on' : '') + '" style="--c:#ea580c" title="' + (kwRange === 'custom' ? '押すと期間指定をやめて、前の表示（日別／月別）に戻ります' : '日付を選んで見る（もう一度押すとやめる）') + '">' + (kwRange === 'custom' ? '期間指定 ✕' : '期間指定') + '</button></span>'   // v5.35
       + (kwRange === 'custom' ? '<input type="date" class="kwp-date" id="kwp-from" value="' + (kwFrom || from) + '"><span class="kwp-til">〜</span><input type="date" class="kwp-date" id="kwp-to" value="' + (kwTo || to) + '">' : '')
       + '<span class="kwp-sep"></span><span class="kwp-l">ROASの列</span><span class="kwp-seg" id="kwp-xr">' + kwXrDefs().map(([v, , l, rg, tp, xc, c]) => '<button type="button" data-v="' + v + '" class="' + (kwXR[v] ? 'on' : '') + '" style="--c:' + c + '" title="' + escapeHtml((kwXR[v] ? '押すと列を消す。' : '押すと ROAS の右に列を足す。') + l + ' ' + kwFmtR(rg)) + '">' + (kwXR[v] ? '✓ ' : '＋') + l + '</button>').join('') + '</span>'   // v5.35
@@ -16148,9 +16151,9 @@ function renderKwWatchView(){
     + (nStopC ? '<button type="button" class="kww-stopbtn' + (kwwShowStop ? ' on' : '') + '" id="kww-stop" title="止まっているKW（メモが残っているもの）は、ふだんこの表に出しません。押すと出します（もう一度押すと隠します）。止まっているKWを復活させるかどうかは、KW-日月別データの［復活KW分析用データ］で GPT に見てもらいます">' + (kwwShowStop ? '停止中も出している ✕' : '停止中も出す') + ' <em>' + nStopC + '</em></button>' : '') + '</div>'
     + '<div class="kwa-grp" title="' + (kwwDay ? '入札額は最新の値、ほかの数字は選んだ1日の数字' : kwwCustom ? '入札額は最新の値、ほかの数字は選んだ期間の合計' : '入札額は最新の値、ほかの数字はこの月の合計（途中の月はデータの最新日まで）') + '"><span class="kwa-lbl">期間</span>'
     // v6.20：日別｜月別｜期間指定 の3つを並べる（KW-日月別データと同じ並び。選んでいないほうは「日別」「月別」とだけ出して、うすくする）
-    + '<select class="graph-select kwa-camp kww-psel' + (kwwDay ? ' on' : '') + '" id="kww-day" style="--c:#0d9488" title="1日を選ぶ">' + (kwwDay ? '' : '<option value="" selected>日別</option>')
+    + '<select class="graph-select kwa-camp kww-psel' + (kwwDay ? ' on' : '') + '" id="kww-day" style="--c:#7c3aed" title="1日を選ぶ">' + (kwwDay ? '' : '<option value="" selected>日別</option>')
     + (() => { let o = '', cur = ''; ix.ds.slice().reverse().forEach(d => { const ym = d.slice(0, 7); if (ym !== cur) { if (cur) o += '</optgroup>'; o += '<optgroup label="' + (+ym.slice(0, 4)) + '年' + (+ym.slice(5, 7)) + '月">'; cur = ym; } o += '<option value="' + d + '"' + (d === kwwDay ? ' selected' : '') + '>' + graphPeriodText(d).slice(5) + (d === ix.ds[ix.ds.length - 1] ? '　最新' : '') + '</option>'; }); return o + (cur ? '</optgroup>' : ''); })() + '</select>'
-    + '<select class="graph-select kwa-camp kww-psel' + (kwwCustom || kwwDay ? '' : ' on') + '" id="kww-month" style="--c:#64748b" title="月を選ぶ（その月の合計）">'
+    + '<select class="graph-select kwa-camp kww-psel' + (kwwCustom || kwwDay ? '' : ' on') + '" id="kww-month" style="--c:#7c3aed" title="月を選ぶ（その月の合計）">'
     + (kwwCustom || kwwDay ? '<option value="" selected>月別</option>' : '') + months.map(m => '<option value="' + m + '"' + (!kwwCustom && !kwwDay && m === kwwMonth ? ' selected' : '') + '>' + kwMonthLabel(m) + '</option>').join('') + '</select>'
     + kwSegHtml('kww-range', [['custom', kwwCustom ? '期間指定 ✕' : '期間指定', kwwCustom ? '押すと期間指定をやめて、月の表示に戻ります' : '日付を選んで見る（もう一度押すとやめる）']], kwwCustom ? 'custom' : '')   // v5.95
     + (kwwCustom ? '<span class="graph-range"><input type="date" class="graph-select kw-date" id="kww-from" value="' + mf + '" min="' + ix.ds[0] + '" max="' + ix.ds[ix.ds.length - 1] + '"> ～ <input type="date" class="graph-select kw-date" id="kww-to" value="' + mt + '" min="' + ix.ds[0] + '" max="' + ix.ds[ix.ds.length - 1] + '"></span><span class="graph-note" style="margin-left:0;">' + kwwSpan + '日</span>' : '')
