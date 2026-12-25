@@ -3217,7 +3217,7 @@ body.cw-on .cw-has-rest { background-image: repeating-linear-gradient(135deg, rg
     <div class="name"><span class="ama">Ama</span><span class="check">check</span></div>
   </div>
   <button class="newtab-btn" id="open-newtab" title="商品マスタ画面を新しいタブで開く"><span class="nt-ico">↗</span> 新しいタブ</button>
-  <span class="version">v6.32</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
+  <span class="version">v6.33</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
   <!-- v4.47：ヘッダーの右は ADcheck v1.1514 の決まりで3つのまとまり（ときどき使う｜毎日の作業｜表示・データ）。塗りつぶしは主役（レポート追加＝ブランドの橙）と警告（赤・光る）だけ -->
   <div class="header-right">
     <div class="hg">
@@ -11439,11 +11439,11 @@ function downloadAnalysisData(){
       });
       const d = new Date(), stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
       const range = (from || to) ? '_' + (from || '').replace('-', '') + '-' + (to || '').replace('-', '') : '';
-      saleSaveBlob(new Blob([XLSX.write(wb, { bookType: 'xlsx', type: 'array', compression: true })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'Amacheck_店舗分析用データ_' + stamp + range + '.xlsx');
+      saleSaveBlob(new Blob([XLSX.write(wb, { bookType: 'xlsx', type: 'array', compression: true })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'amazon_店舗分析用データ_' + stamp + range + '.xlsx');
       const n = sheets.reduce((a, s) => a + Math.max(0, s.rows.length - 1), 0);
       toast('店舗分析用データを書き出しました（' + sheets.length + 'シート・約' + n.toLocaleString() + '行）');
       closeExportModal();
-      try { storeAnaShowPrompt('Amacheck_店舗分析用データ_' + stamp + range + '.xlsx', sheets.map(sh => sh.name), from, to, n); } catch (e2) { console.warn('storeAnaShowPrompt', e2); }   // v5.98：GPT への依頼文
+      try { storeAnaShowPrompt('amazon_店舗分析用データ_' + stamp + range + '.xlsx', sheets.map(sh => sh.name), from, to, n); } catch (e2) { console.warn('storeAnaShowPrompt', e2); }   // v5.98：GPT への依頼文
     } catch (e) {
       console.error(e); toast('書き出しに失敗しました：' + (e && e.message ? e.message : e));
     } finally { btn.disabled = false; btn.innerHTML = orig; }
@@ -16091,7 +16091,7 @@ function kwAnaPrompt(src, B, fn, mode, flt){   // flt＝管理中-KW一覧の絞
       + '・直近の数字は、売上があとから増えます。ROAS の判断は、「売上の出そろい」が「出そろった」の日を主に使ってください。\n'
       + '・「今月の方針」があれば、それに合わせます。\n\n'
       + '【作ってほしいエクセル】\n'
-      + 'ファイル名：' + xl + '　シートは次の2つです。\n\n'
+      + 'ファイル名：' + xl + '（このとおりの名前にしてください。頭の「amazon_」を付けたまま、「分析用データ」を「分析結果」に変えた名前です）　シートは次の2つです。\n\n'
       + '■ シート1「調整候補一覧」\n'
       + '・1行＝対象のキーワード1つ。対象の ' + nTgt + ' 件を、1つ残らず入れます（入札を変えないものは、調整内容を「様子見（メモだけ）」にして入れます）。表の行の数は、' + nTgt + ' 行になります。\n'
       + '・表のいちばん上（見出しの上）に、1行で「対象 ' + nTgt + ' 件＝入札を変える ◯件＋様子見 ◯件」と書いてください。\n'
@@ -16127,12 +16127,19 @@ function kwAnaPrompt(src, B, fn, mode, flt){   // flt＝管理中-KW一覧の絞
       + '・逆に、クリックは多いのに注文がほとんど無かったもの、長い期間ずっと ROAS が低かったものは、挙げません。\n'
       + '・再開するときの入札は、止める前より低めから始めます（目安は、止める前の実際の CPC か、それより少し下）。\n'
       + '・「今月の方針」があれば、それに合わないもの（力を入れない商品など）は挙げません。\n\n'
-    : '【判断のしかた】\n'
-      + '・ROAS が損益分岐より低い状態が続いているものは、入札を下げます。過去に成約の実績があるものは、いきなり止めずに少しずつ下げます。\n'
-      + '・ROAS が高く、入札を上げても採算に余裕があるものは、小さく上げて試します。\n'
-      + '・入札を変える幅は小さく（目安は5円きざみ）。直前に変えたばかりのものは、さらに控えめにします。\n'
-      + '・入札を変えた日（メモの日付と「入札の変更記録」）の前と後で、CPC・クリック・ROAS がどう変わったかを見ます。\n'
-      + '・新しく始めたキーワードは、注文の計上が遅れることを考えて、止める判断を急ぎません。\n'
+    : '【判断の大まかな決まり】（こまかい基準ではなく、迷ったときの出発点です。数字を見て、ちがう判断になってもかまいません。そのときは理由を書きます）\n'
+      + '・見る数字：前回のメモの日（入札を変えた日）からあとの ROAS を、その商品の損益分岐ROAS とくらべます（いちばん新しい3日は除く）。\n'
+      + '・最初に、前回の手の答え合わせをします。メモに書いたねらいが当たったかどうかを、判断根拠の最初に1文で書きます。\n'
+      + '　- 上げたあと、ROAS が損益分岐を下回った → 元の入札に戻す。\n'
+      + '　- 下げたあと、クリックが半分以下に減った → 下げすぎ。下げた分の半分を戻す。\n'
+      + '・答え合わせで決まらなければ、次の3つに分けます。\n'
+      + '　- 赤字（ROAS が損益分岐より低い）→ 下げる。前回も下げていて、まだ赤字なら、もう1回下げる。2回続けて下げても赤字で、注文も無いなら、停止。\n'
+      + '　- 採算は合うが余裕は小さい（損益分岐〜その1.5倍）→ 入札は変えない。卒業。\n'
+      + '　- 余裕がある（損益分岐の1.5倍以上で、注文が3件以上）→ 上げる。ただし、前回上げてもクリックが増えなかった（1割も増えていない）なら、上げずに卒業。\n'
+      + '・1回に動かす幅は5円（入札が30円より低いときは3円）。大きく動かさず、次の再評価で続きを決めます。\n'
+      + '・セール中の数字は、セール中だけのものです。ふだんの入札は、セールの無い期間の数字で決めます。\n'
+      + '・過去に成約の実績があるキーワードは、いきなり止めません。新しく始めたキーワードは、止める判断を急ぎません。\n'
+      + '・クリックが少なくて上の3つに分けられないときは、下の【様子見の決まり】に従います。\n'
       + '【様子見の決まり】（同じキーワードが、いつまでも様子見のままにならないようにします）\n'
       + '・「売上がまだ暫定だから」だけを理由に、様子見にしないでください。注文と売上は、ほとんどがクリックから2〜3日のうちに付きます。いちばん新しい3日を除いた期間の数字で判断します。\n'
       + '・様子見にしてよいのは、入札を変えた日（または前回のメモの日）からあとの、いちばん新しい3日を除いたクリックが 30 回に満たないときだけです。30 回以上あれば、変える（下げる・上げる・元に戻す・止める）か、卒業かを決めます。\n'
@@ -16143,7 +16150,7 @@ function kwAnaPrompt(src, B, fn, mode, flt){   // flt＝管理中-KW一覧の絞
       + '・実際の CPC が入札額を大きく上回っているものは、入札戦略・掲載枠の上乗せ・日予算の設定を先に確かめる必要があります（調整内容を「設定確認」にします）。\n\n';
   if (find) {   // v6.08：復活させるべきものだけの一覧（注視すべきものを見つけるのは、やめた＝表を見て自分でチェックを入れる）
     return h + '【作ってほしいエクセル】\n'
-      + 'ファイル名：' + xl + '　シートは次の2つです。\n\n'
+      + 'ファイル名：' + xl + '（このとおりの名前にしてください。頭の「amazon_」を付けたまま、「分析用データ」を「分析結果」に変えた名前です）　シートは次の2つです。\n\n'
       + '■ シート1「' + sheet1 + '」\n'
       + '・1行＝復活させるべきキーワード1つ。挙げないものは載せません。\n'
       + '・並び：同じキャンペーンの行は続けて並べます（ばらばらにしない）。キャンペーンの順は、いちばん大事な行があるキャンペーンから。同じキャンペーンの中は、大事な順（先に手を付けるものを上に）。\n'
@@ -16167,7 +16174,7 @@ function kwAnaPrompt(src, B, fn, mode, flt){   // flt＝管理中-KW一覧の絞
       + '最後に、復活させるべきキーワードの数と、いちばん先に再開するものを、短くまとめて教えてください。\n';
   }
   h += '【作ってほしいエクセル】\n'
-    + 'ファイル名：' + xl + '　シートは次の2つです。\n\n'
+    + 'ファイル名：' + xl + '（このとおりの名前にしてください。頭の「amazon_」を付けたまま、「分析用データ」を「分析結果」に変えた名前です）　シートは次の2つです。\n\n'
     + '■ シート1「' + sheet1 + '」\n'
     + (lst ? '・1行＝対象のキーワード1つ。対象の ' + nDueT + ' 件を、1つ残らず入れます（入札を変えないものは、調整内容を「様子見（メモだけ）」か「卒業」にして入れます）。表の行の数は、' + nDueT + ' 行になります。\n'
          + '・表のいちばん上（見出しの上）に、1行で「対象 ' + nDueT + ' 件＝入札を変える ◯件＋様子見 ◯件＋卒業 ◯件」と書いてください。\n'
@@ -16213,7 +16220,7 @@ function kwAnaDownload(src, mkeys, nameTail, mode, flt){   // flt＝管理中-KW
   if (!B.rows.length) { toast(ttl + 'にする行がありません（③KWデータにこのキーワードがありません）'); return; }
   const q = v => { v = String(v == null ? '' : v); return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
   const csv = '\uFEFF' + [ex ? KWANA_HEAD.concat(['依頼の対象', '対象・対象外の理由', '見回りの印']) : lst ? KWANA_HEAD.concat(['依頼の対象', '対象・対象外の理由']) : KWANA_HEAD].concat(B.rows).map(r => r.map(q).join(',')).join('\r\n');
-  const fn = ttl + '_' + src + (flt ? '_' + flt : '') + (nameTail ? '_' + String(nameTail).replace(/[\\/:*?"<>|]/g, '-') : '') + (flt || ex ? '_' + B.nKw + 'KW' : '') + '_' + todayStr().replace(/-/g, '') + '.csv';
+  const fn = 'amazon_' + ttl + '_' + src + (flt ? '_' + flt : '') + (nameTail ? '_' + String(nameTail).replace(/[\\/:*?"<>|]/g, '-') : '') + (flt || ex ? '_' + B.nKw + 'KW' : '') + '_' + todayStr().replace(/-/g, '') + '.csv';
   saleSaveBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), fn);
   const d = x => x.replace(/-/g, '/'), find = mode === 'find';
   _kwAnaLast = { src, B, fn, mode, flt };
