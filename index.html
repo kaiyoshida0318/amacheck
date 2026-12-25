@@ -2735,7 +2735,12 @@
   .kwana-mode { display: inline-block; font-size: 12px; font-weight: 800; color: #fff; background: #0f766e; border-radius: 999px; padding: 3px 10px; margin-right: 8px; vertical-align: 2px; }
   .kwana-mode.adjust { background: #7c3aed; }
   .kwana-mode.exist { background: #2563eb; }
-  button.utility.kwmemo-grad { margin-left: 6px; }   /* v6.34：メモの［卒業にする］ */
+  /* v6.35：再評価日のカレンダーと［先頭に付ける］を、つながった1組にする（同じ緑のわく）。［卒業にする］は別の役目なので、少し離して、白い地・灰色のわくに */
+  .kwmemo-set { display: inline-flex; align-items: stretch; border: 1.5px solid var(--teal); border-radius: 8px; overflow: hidden; background: #fff; }
+  .kwmemo-set input[type=date] { border: 0 !important; border-radius: 0 !important; height: 30px; margin: 0; box-shadow: none !important; background: #fff; }
+  .kwmemo-set button.utility { border: 0; border-radius: 0; height: 30px; margin: 0; border-left: 1.5px solid var(--teal); }
+  button.kwmemo-grad { margin-left: 12px; height: 33px !important; background: #fff; color: #475569; border: 1px solid #cbd5e1; border-radius: 8px; font-weight: 600; cursor: pointer; }
+  button.kwmemo-grad:hover { background: #f1f5f9; }
   /* v6.28：GPT に渡すデータのボタンを「GPT用」のわくで囲む（KW-日月別データ・管理中-KW一覧・KW 個別のモーダル・ヘッダーの店舗分析用データ） */
   .gptbox { display: inline-flex; align-items: center; gap: 8px; padding: 4px 6px 4px 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; white-space: nowrap; flex-shrink: 0; }
   .gptbox-l { font-size: 11.5px; font-weight: 600; color: #94a3b8; letter-spacing: .02em; }
@@ -3218,7 +3223,7 @@ body.cw-on .cw-has-rest { background-image: repeating-linear-gradient(135deg, rg
     <div class="name"><span class="ama">Ama</span><span class="check">check</span></div>
   </div>
   <button class="newtab-btn" id="open-newtab" title="商品マスタ画面を新しいタブで開く"><span class="nt-ico">↗</span> 新しいタブ</button>
-  <span class="version">v6.34</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
+  <span class="version">v6.36</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
   <!-- v4.47：ヘッダーの右は ADcheck v1.1514 の決まりで3つのまとまり（ときどき使う｜毎日の作業｜表示・データ）。塗りつぶしは主役（レポート追加＝ブランドの橙）と警告（赤・光る）だけ -->
   <div class="header-right">
     <div class="hg">
@@ -10751,7 +10756,7 @@ function renderKwModal(){
       + (won ? (w.at ? '<em>' + escapeHtml(String(w.at).replace(/-/g, '/')) + '〜注視</em>' : '') : ((off && off.why) ? '<em title="' + escapeHtml('止まったので、注視から自動で外しました：' + off.why) + '">' + escapeHtml(String(off.off || '').replace(/-/g, '/')) + ' 停止で注視を外した</em>' : ''))
       + (due ? '<em class="kwm-memo-due" title="メモの頭の日付（再評価日）が、今日かそれより前です">⏰ 再評価日が来ています</em>' : '') + '</span>'
       + '<textarea id="kwm-memo-ta" rows="1" placeholder="例：26-1228再評価。1221-入札を¥92→¥56に下げた。1週間後にROASを確認">' + escapeHtml(kwMemoOf(kwm.key)) + '</textarea>'
-      + '<span class="kwm-memo-re" title="メモの先頭に「26-1228再評価。」の形で付けます。もう再評価日があれば、日付だけ入れかえます。書いた日（1221- の形）が無ければ、今日の日付も入れます"><span class="kwmemo-re-l">再評価日</span><input type="date" class="graph-select kw-date" id="kwm-memo-red" value="' + kwMemoReDefault(kwMemoOf(kwm.key)) + '"><button type="button" class="utility" id="kwm-memo-reb">先頭に付ける</button><button type="button" class="utility kwmemo-grad" id="kwm-memo-grad" title="再評価日を外して、メモの先頭に「卒業。1225-」を足します（前のメモは、下に残ります）。再評価日が無くなるので、表示KW分析用データの対象から外れ、管理中-KW一覧の［再評価日なし］に出ます。数字がおかしくなったら、既存KW の見回りの基準が拾います。もう一度見直したいときは、［先頭に付ける］で再評価日を付ければ戻ります">卒業にする</button></span>'   // v5.97
+      + '<span class="kwm-memo-re" title="メモの先頭に「26-1228再評価。」の形で付けます。もう再評価日があれば、日付だけ入れかえます。書いた日（1221- の形）が無ければ、今日の日付も入れます"><span class="kwmemo-re-l">再評価日</span><span class="kwmemo-set"><input type="date" class="graph-select kw-date" id="kwm-memo-red" value="' + kwMemoReDefault(kwMemoOf(kwm.key)) + '"><button type="button" class="utility" id="kwm-memo-reb">先頭に付ける</button></span><button type="button" class="kwmemo-grad" id="kwm-memo-grad" title="再評価日を外して、メモの先頭に「卒業。1225-」を足します（前のメモは、下に残ります）。再評価日が無くなるので、表示KW分析用データの対象から外れ、管理中-KW一覧の［再評価日なし］に出ます。数字がおかしくなったら、既存KW の見回りの基準が拾います。もう一度見直したいときは、［先頭に付ける］で再評価日を付ければ戻ります">卒業にする</button></span>'   // v5.97
       + '<span class="kwm-memo-st" id="kwm-memo-st"></span></div>';
   }
   // v5.11：操作の行（日別／月別・月・期間・指標）はスクロールの外に出して、上に固定（スクロールするのはその下＝.kwm-body だけ）
@@ -10906,7 +10911,7 @@ function renderKwModal(){
     const ta = box.querySelector('#kwm-memo-ta'), st = box.querySelector('#kwm-memo-st');
     if (ta) {
       const fit = () => { ta.style.height = 'auto'; ta.style.height = Math.min(160, ta.scrollHeight + 2) + 'px'; }; fit();
-      let tm = null; const k = kwm.key;
+      let tm = null; const k = kwm.key; kwMemoPasteBind(ta);   // v6.36
       const save = () => { if (!kwMemoSet(k, ta.value)) return; try { kwMemoViewsStale(); } catch (e) {} { const de = box.querySelector('.kwm-memo-due'); if (de) de.hidden = !kwMemoDue(k); }   /* v6.34：卒業・日付の書きかえで、再評価日が来ていなければ「来ています」の札を消す */ if (st) { st.textContent = '保存しました'; setTimeout(() => { if (st) st.textContent = ''; }, 1500); } };   // v5.96：メモは kwMemo へ
       ta.addEventListener('input', () => { fit(); if (st) st.textContent = ''; clearTimeout(tm); tm = setTimeout(save, 600); });
       ta.addEventListener('blur', () => { clearTimeout(tm); save(); });
@@ -15441,6 +15446,26 @@ function kwMemoPutGrad(text){
   const t = todayStr(), head = '卒業。' + t.slice(5, 7) + t.slice(8, 10) + '-';
   return { text: head + (rest ? '\n' + rest : ''), caret: head.length };
 }
+// v6.36：GPT のメモ（「27-0101再評価。1225-…」「卒業。1225-…」）をメモ欄に貼ったとき、**いちばん上の行として足す**。カーソルの位置は問わない。
+//   ・今のメモの頭の「26-1225再評価。」の字は外す（前の記録は、下の行に残す）
+//   ・［卒業にする］を押した直後（頭が「卒業。1225-」だけの行）に貼ったら、その行は捨てる（「卒業。1225-卒業。1225-…」と重ならないように）
+//   ・貼る文が、そういう形で始まっていないときは null（ふつうの貼りつけにまかせる）
+function kwMemoPasteMerge(cur, pasted){
+  const pt = String(pasted || '').replace(/\r/g, '').replace(/^[\s　]+|[\s　]+$/g, '');
+  if (!/^(卒業[。．.、]|\d{2}-\d{4}再評価)/.test(pt)) return null;
+  let rest = String(cur || '').replace(/^\s+/, '');
+  if (rest.indexOf(pt) === 0) return rest;   // 同じ文をもう一度貼った（もう頭にある）
+  rest = rest.replace(/^卒業[。．.、]\s*(\d{4}-)?[ \t　]*(\n|$)/, '');   // ボタンで足しただけの、中身の無い「卒業。1225-」の行
+  rest = rest.replace(/^\d{2}-\d{4}再評価[。．.、]?\s*/, '');
+  return pt + (rest ? '\n' + rest : '');
+}
+function kwMemoPasteBind(ta){
+  if (!ta || ta._kwPaste) return; ta._kwPaste = true;
+  ta.addEventListener('paste', e => { let tx = ''; try { tx = (e.clipboardData || window.clipboardData).getData('text'); } catch (er) { return; }
+    const nv = kwMemoPasteMerge(ta.value, tx); if (nv == null) return;
+    e.preventDefault(); ta.value = nv; const pos = nv.indexOf('\n') < 0 ? nv.length : nv.indexOf('\n'); try { ta.setSelectionRange(pos, pos); } catch (er) {}
+    ta.dispatchEvent(new Event('input', { bubbles: true })); });
+}
 function kwMemoPutRe(text, ymd){
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(ymd || ''))) return String(text || '');
   let rest = String(text || '').replace(/^\s+/, '').replace(/^\d{2}-\d{4}再評価[。．.、]?\s*/, '');
@@ -16467,12 +16492,13 @@ function kwwMemoOpen(k){
   if (!bg) {
     bg = document.createElement('div'); bg.id = 'kww-memo-modal'; bg.className = 'kww-mm-bg';
     bg.innerHTML = '<div class="kww-mm-box"><div class="kww-mm-h"><b>メモ</b><span class="kww-mm-kw"></span></div><textarea class="kww-mm-ta" placeholder="例：26-1228再評価。1221-入札を¥80→¥60に下げた。1週間後にROASを確認"></textarea>'
-      + '<div class="kwmemo-re"><span class="kwmemo-re-l">再評価日</span><input type="date" class="graph-select kw-date kww-mm-red"><button type="button" class="utility kww-mm-reb" title="メモの先頭に「26-1228再評価。」の形で付けます。もう再評価日があれば、日付だけ入れかえます。書いた日（1221- の形）が無ければ、今日の日付も入れます">先頭に付ける</button><button type="button" class="utility kwmemo-grad kww-mm-grad" title="再評価日を外して、メモの先頭に「卒業。1225-」を足します（前のメモは、下に残ります）。再評価日が無くなるので、表示KW分析用データの対象から外れ、管理中-KW一覧の［再評価日なし］に出ます。数字がおかしくなったら、既存KW の見回りの基準が拾います。もう一度見直したいときは、［先頭に付ける］で再評価日を付ければ戻ります">卒業にする</button><span class="kwmemo-re-n">この日が来ると、管理中-KW一覧の「再評価日が来た分」に出ます</span></div>'   // v5.97
+      + '<div class="kwmemo-re"><span class="kwmemo-re-l">再評価日</span><span class="kwmemo-set"><input type="date" class="graph-select kw-date kww-mm-red"><button type="button" class="utility kww-mm-reb" title="メモの先頭に「26-1228再評価。」の形で付けます。もう再評価日があれば、日付だけ入れかえます。書いた日（1221- の形）が無ければ、今日の日付も入れます">先頭に付ける</button></span><button type="button" class="kwmemo-grad kww-mm-grad" title="再評価日を外して、メモの先頭に「卒業。1225-」を足します（前のメモは、下に残ります）。再評価日が無くなるので、表示KW分析用データの対象から外れ、管理中-KW一覧の［再評価日なし］に出ます。数字がおかしくなったら、既存KW の見回りの基準が拾います。もう一度見直したいときは、［先頭に付ける］で再評価日を付ければ戻ります">卒業にする</button><span class="kwmemo-re-n">この日が来ると、管理中-KW一覧の「再評価日が来た分」に出ます</span></div>'   // v5.97
       + '<div class="kww-mm-ft"><button type="button" class="utility kww-mm-cancel">やめる</button><button type="button" class="primary kww-mm-save">保存</button></div></div>';
     document.body.appendChild(bg);
     const close = () => { bg.hidden = true; };
     bg.addEventListener('mousedown', e => { if (e.target === bg) close(); });
     bg.querySelector('.kww-mm-cancel').addEventListener('click', close);
+    kwMemoPasteBind(bg.querySelector('.kww-mm-ta'));   // v6.36
     bg.querySelector('.kww-mm-grad').addEventListener('click', () => { const ta2 = bg.querySelector('.kww-mm-ta'), g = kwMemoPutGrad(ta2.value); ta2.value = g.text; ta2.focus(); ta2.setSelectionRange(g.caret, g.caret); });   // v6.34
     bg.querySelector('.kww-mm-reb').addEventListener('click', () => { const ta2 = bg.querySelector('.kww-mm-ta'), dv = bg.querySelector('.kww-mm-red').value; if (!dv) return; ta2.value = kwMemoPutRe(ta2.value, dv); ta2.focus(); ta2.setSelectionRange(ta2.value.length, ta2.value.length); });   // v5.97
     bg.querySelector('.kww-mm-save').addEventListener('click', () => {
