@@ -2652,7 +2652,7 @@
   .kw-hint { margin-left: 14px; color: var(--text-tertiary); }
   .kw-count .kw-candchip { height: 28px; margin-left: 14px; padding: 0 10px; vertical-align: middle; }   /* v5.46 */
   .kw-count .kw-chk { margin-left: 14px; font-size: 12.5px; }   /* v6.27：注視候補だけ のすぐ右（前は margin-left:auto で右はし） */
-  .kw-count .kw-ana-r { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }   /* v6.27：見回りの基準・既存KW・復活KW を右はしに */
+  .kw-count .kw-ana-r { margin-left: auto; }   /* v6.27：見回りの基準・既存KW・復活KW を右はしに */
   .kw-count .kw-ana-r .kwana-btn { height: 30px; padding: 0 12px; } .kw-count .kw-ana-r .kwana-btn.kwpt-open { margin-right: 0; }
   .kw-dmode { margin: 0 0 8px; }
   .kw-dmode .graph-seg.sm button.active { background: var(--purple); color: #fff; }
@@ -2735,6 +2735,18 @@
   .kwana-mode { display: inline-block; font-size: 12px; font-weight: 800; color: #fff; background: #0f766e; border-radius: 999px; padding: 3px 10px; margin-right: 8px; vertical-align: 2px; }
   .kwana-mode.adjust { background: #7c3aed; }
   .kwana-mode.exist { background: #2563eb; }
+  /* v6.28：GPT に渡すデータのボタンを「GPT用」のわくで囲む（KW-日月別データ・管理中-KW一覧・KW 個別のモーダル・ヘッダーの店舗分析用データ） */
+  .gptbox { display: inline-flex; align-items: center; gap: 8px; padding: 4px 6px 4px 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; white-space: nowrap; flex-shrink: 0; }
+  .gptbox-l { font-size: 11.5px; font-weight: 600; color: #94a3b8; letter-spacing: .02em; }
+  .gptbox .kwana-btn { height: 30px; padding: 0 12px; border-radius: 9px; box-sizing: border-box; border-color: #5eead4; margin: 0; }
+  .gptbox-pair { display: inline-flex; }
+  .gptbox-pair .kwana-btn:first-child { border-radius: 9px 0 0 9px; }
+  .gptbox-pair .kwana-btn + .kwana-btn { border-radius: 0 9px 9px 0; margin-left: -1px; }
+  /* v6.29：見回りの基準＝設定を開くボタン。ダウンロードのボタン（緑）と役目がちがうので、白い地・灰色のわく・灰色の字にする。既存KW の左 */
+  .gptbox .kwana-btn.kwpt-open { background: #fff; color: #475569; border-color: #cbd5e1; font-weight: 600; margin-right: 0; }
+  .gptbox .kwana-btn.kwpt-open:hover { background: #f1f5f9; }
+  .gptbox-gear { font-size: 12px; opacity: .8; }
+  .gptbox.gptbox-h { padding: 3px 5px 3px 9px; }
   /* v6.26：見回りの基準の小窓 */
   .kwana-btn.kwpt-open { background: #fff; border-color: #cbd5e1; color: #334155; margin-right: 6px; }
   .kwana-btn.kwpt-open:hover { background: #f1f5f9; }
@@ -3205,12 +3217,12 @@ body.cw-on .cw-has-rest { background-image: repeating-linear-gradient(135deg, rg
     <div class="name"><span class="ama">Ama</span><span class="check">check</span></div>
   </div>
   <button class="newtab-btn" id="open-newtab" title="商品マスタ画面を新しいタブで開く"><span class="nt-ico">↗</span> 新しいタブ</button>
-  <span class="version">v6.27</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
+  <span class="version">v6.29</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
   <!-- v4.47：ヘッダーの右は ADcheck v1.1514 の決まりで3つのまとまり（ときどき使う｜毎日の作業｜表示・データ）。塗りつぶしは主役（レポート追加＝ブランドの橙）と警告（赤・光る）だけ -->
   <div class="header-right">
     <div class="hg">
       <button type="button" class="hbtn-o" id="open-analyze" title="運用チェック（月初にやること・手続きの手順・商品の流れの説明。終わったものはチェック）を別のウィンドウで開く">📝 運用チェック</button><!-- v4.69：確認メモ→運用チェック -->
-      <button type="button" class="hbtn-o" id="open-export" title="店舗分析用データをダウンロード（出荷数・広告・全体収支を、ChatGPT などで分析するための Excel ファイル）"><svg class="icn hb-dl"><use href="#i-download"/></svg>店舗分析用データ</button><!-- v4.70：ダウンロードとわかるアイコン -->
+      <span class="gptbox gptbox-h"><span class="gptbox-l">GPT用</span><button type="button" class="hbtn-o" id="open-export" title="店舗分析用データをダウンロード（出荷数・広告・全体収支を、ChatGPT などで分析するための Excel ファイル）"><svg class="icn hb-dl"><use href="#i-download"/></svg>店舗分析用データ</button></span><!-- v4.70：ダウンロードとわかるアイコン -->
       <button type="button" class="hbtn-o" id="open-sale" title="セール期間・対象商品を設定">🏷 セール設定</button>
       <button type="button" class="hbtn-o" id="open-add" title="商品情報（商品マスタ）を追加">＋ 商品情報追加</button>
     </div>
@@ -10281,7 +10293,7 @@ function renderAdKwView(){
     + '<label class="kw-chk" title="選んだ期間に広告費が0円（クリックが0回）の行と、表示もクリックもなかった（その期間のデータに出てこない）キーワードも一覧に出します。動いていないキーワードを探す時に"><input type="checkbox" id="kw-showzero"' + (kwHideZero ? '' : ' checked') + '> 費用0・動きなしの行も出す</label>'   // v6.27：注視候補だけ のすぐ右へ（前は行の右はし）
     + (() => { const today = todayStr(), n = days.filter(d => fetchState('kw', d, today) === 'stale').length; return n ? '<button type="button" class="kwc-warn" id="kw-fetch-open" title="この期間に、売上が出そろう前に取ったままのKWデータの日があります（取り直すと売上・ROASが増えることがあります）。押すと日ごとに見られます">🕒 出そろう前の日 ' + n + '日</button>' : ''; })()   // v5.47
     + (() => { const ck = kwCheckAll(); const n = ck.bad.length + ck.diff.length; return n ? '<button type="button" class="kwc-warn' + (ck.bad.length ? ' bad' : '') + '" id="kw-check-open" title="KWデータと広告データの費用合計を日ごとに比べた結果">⚠ KWデータを確認（' + (ck.bad.length ? '正しくない日 ' + ck.bad.length + '日' : '') + (ck.bad.length && ck.diff.length ? '・' : '') + (ck.diff.length ? '合わない日 ' + ck.diff.length + '日' : '') + '）</button>' : ''; })()   // v3.13：問題のない時はボタンを出さない（取り込み時の点検は残す）
-    + '<span class="kw-ana-r"><button type="button" class="kwana-btn kwpt-open" id="kw-patrol" title="［既存KW分析用データ］で、ツールがキーワードを見つけるときの基準です。基準ごとに使う・使わないと数字を直せます。今のデータで何件当たるかも数えられます">見回りの基準</button><button type="button" class="kwana-btn" id="kw-ana-ex" title="いま表に出ている、配信中のキーワードぜんぶ（管理中のものも入ります。止まっているものは入りません）の、日ごとの数字を CSV でダウンロードします。期間は、③KWデータのある日ぜんぶです。いっしょに出る依頼文は「手を入れたほうがよいキーワードを見つける」内容です。メモの再評価日がまだ来ていないキーワードは「待ち」の印が付き、原則として候補に出ません"><svg class="icn"><use href="#i-download"/></svg>既存KW分析用データ</button><button type="button" class="kwana-btn" id="kw-ana" title="いま表に出ているキーワードの、日ごとの数字（表示・クリック・広告費・注文・売上・入札額）を、GPT などで分析しやすい形の CSV でダウンロードします。期間は、③KWデータのある日ぜんぶです。止まっているKW（過去に注文があったもの・メモがあるもの）も、いつも入ります。いっしょに出る依頼文は「止まっているキーワードから、復活させるべきものを見つける」内容です（注視に入れるかどうかは、この表を見て自分で決めます）"><svg class="icn"><use href="#i-download"/></svg>復活KW分析用データ</button></span>'   // v6.27：分析用のボタンは、行の右はしにまとめる。v5.89・v5.94。v6.03：名前を「候補KW分析用データ」に（管理中-KW一覧の［表示KW分析用データ］と区別）。v6.08：「復活KW分析用データ」に
+    + '<span class="gptbox kw-ana-r"><span class="gptbox-l">GPT用</span><button type="button" class="kwana-btn kwpt-open" id="kw-patrol" title="［既存KW分析用データ］で、ツールがキーワードを見つけるときの基準です。基準ごとに使う・使わないと数字を直せます。今のデータで何件当たるかも数えられます"><span class="gptbox-gear">⚙</span>見回りの基準</button><button type="button" class="kwana-btn" id="kw-ana-ex" title="いま表に出ている、配信中のキーワードぜんぶ（管理中のものも入ります。止まっているものは入りません）の、日ごとの数字を CSV でダウンロードします。期間は、③KWデータのある日ぜんぶです。いっしょに出る依頼文は「手を入れたほうがよいキーワードを見つける」内容です。メモの再評価日がまだ来ていないキーワードは「待ち」の印が付き、原則として候補に出ません"><svg class="icn"><use href="#i-download"/></svg>既存KW分析用データ</button><button type="button" class="kwana-btn" id="kw-ana" title="いま表に出ているキーワードの、日ごとの数字（表示・クリック・広告費・注文・売上・入札額）を、GPT などで分析しやすい形の CSV でダウンロードします。期間は、③KWデータのある日ぜんぶです。止まっているKW（過去に注文があったもの・メモがあるもの）も、いつも入ります。いっしょに出る依頼文は「止まっているキーワードから、復活させるべきものを見つける」内容です（注視に入れるかどうかは、この表を見て自分で決めます）"><svg class="icn"><use href="#i-download"/></svg>復活KW分析用データ</button></span>'   // v6.27：分析用のボタンは、行の右はしにまとめる。v5.89・v5.94。v6.03：名前を「候補KW分析用データ」に（管理中-KW一覧の［表示KW分析用データ］と区別）。v6.08：「復活KW分析用データ」に
     + '</div>';
 
   // グループ内のキーワードがすべて止まっていれば「停」（stopInfo は上で作った。v5.30）
@@ -10726,7 +10738,7 @@ function renderKwModal(){
       return cs.map(c => '<a class="kwm-camp-go" href="' + escapeHtml(campUrlOf(c)) + '" target="_blank" rel="noopener" title="' + escapeHtml(c) + ' の広告管理画面を開く\n' + escapeHtml(campUrlOf(c)) + '">'
         + (cs.length > 1 ? escapeHtml(c) + ' ↗' : 'ページを開く ↗') + '</a>').join('');
     })()
-    + (bidOk && String(kwm.key || '').indexOf('M|') === 0 && !stopHtml ? '<button type="button" class="kwana-btn kwm-ana" id="kwm-ana" title="このキーワード1つだけの、日ごとの数字（表示・クリック・広告費・注文・売上・入札額）を CSV でダウンロードします。期間は、③KWデータのある日ぜんぶです。いっしょに出る依頼文は、管理中-KW一覧の［表示KW分析用データ］と同じ「入札などを調整する」内容です（このキーワード1つぶん）"><svg class="icn"><use href="#i-download"/></svg>表示KW分析用データ</button>' : '')   // v6.09：KW 個別（止まっているKWには出さない）
+    + (bidOk && String(kwm.key || '').indexOf('M|') === 0 && !stopHtml ? '<span class="gptbox gptbox-m"><span class="gptbox-l">GPT用</span><button type="button" class="kwana-btn kwm-ana" id="kwm-ana" title="このキーワード1つだけの、日ごとの数字（表示・クリック・広告費・注文・売上・入札額）を CSV でダウンロードします。期間は、③KWデータのある日ぜんぶです。いっしょに出る依頼文は、管理中-KW一覧の［表示KW分析用データ］と同じ「入札などを調整する」内容です（このキーワード1つぶん）"><svg class="icn"><use href="#i-download"/></svg>表示KW分析用データ</button></span>' : '')   // v6.09：KW 個別（止まっているKWには出さない）
     + '</div>'
     + '<div class="kwm-sub">' + sub + '</div></div>'
     + (lastAgg && lastAgg.bid != null ? '<div class="kwm-bidnow"><span>' + (stopHtml ? '停止前の入札額' : '現在の入札額') + '</span><b>¥' + Math.round(lastAgg.bid).toLocaleString() + '</b><em>' + lastDs.replace(/-/g, '/') + ' 時点</em></div>' : '')
@@ -16298,7 +16310,7 @@ function renderKwWatchView(){
     + '<div class="graph-seg sm kww-seg" id="kww-xr">' + XDEF.map(([v, , l, tp, xc]) => '<button type="button" data-v="' + v + '" class="' + xc + (kwwXR[v] ? ' active' : '') + '" aria-pressed="' + (kwwXR[v] ? 'true' : 'false') + '" title="' + escapeHtml((kwwXR[v] ? '押すと列を消す。' : '押すと ROAS の右に列を足す。') + tp) + '"><span class="kww-xm">' + (kwwXR[v] ? '✓' : '＋') + '</span>' + l + 'ROAS</button>').join('') + '</div>'   // v5.25：片方・両方・なし（それぞれ押すたびに入れる／消す）
     + (xOn.length ? '<span class="kww-set-r stack">' + xOn.map(d => '<span>' + '<b class="' + d[4] + '">' + d[2] + '</b> ' + fmtR(XR[d[0]]) + '</span>').join('') + '</span>' : '') + '</div>'
     + '<span class="kwa-flex"></span>'   // v6.04：右の「N件／全 N件」はやめた（件数は左の絞りこみのボタンに出ている）
-    + '<button type="button" class="kwana-btn kww-ana-r" id="kww-ana" title="いま表に出ているキーワードだけ（絞りこみのあとの行）の、日ごとの数字（表示・クリック・広告費・注文・売上・入札額）とメモを、GPT などで分析しやすい形の CSV でダウンロードします。期間は、③KWデータのある日ぜんぶです。いっしょに出る依頼文は「この中から、今回 調整するものを決める」内容です。ふだんは［再評価日が来た分］で絞ってから押します"><svg class="icn"><use href="#i-download"/></svg>表示KW分析用データ</button>'   // v5.65・v5.89
+    + '<span class="gptbox kww-ana-r"><span class="gptbox-l">GPT用</span><button type="button" class="kwana-btn" id="kww-ana" title="いま表に出ているキーワードだけ（絞りこみのあとの行）の、日ごとの数字（表示・クリック・広告費・注文・売上・入札額）とメモを、GPT などで分析しやすい形の CSV でダウンロードします。期間は、③KWデータのある日ぜんぶです。いっしょに出る依頼文は「この中から、今回 調整するものを決める」内容です。ふだんは［再評価日が来た分］で絞ってから押します"><svg class="icn"><use href="#i-download"/></svg>表示KW分析用データ</button></span>'   // v5.65・v5.89
     + '<span class="kww-br"></span><div class="kwa-grp kww-campgrp"><span class="kwa-lbl">キャンペーン</span><select class="graph-select kwa-camp" id="kww-camp" title="注視中の KW があるキャンペーンから選ぶ（かっこの中は注視中の件数）"><option value="">すべて（' + camps.length + '件）</option>'
     + camps.map(c => '<option value="' + escapeHtml(c) + '"' + (c === kwwCamp ? ' selected' : '') + '>' + escapeHtml(c) + '（' + campN[c] + '）</option>').join('') + '</select></div>'   // v5.66。v6.05：2行目のいちばん左へ
     + '</div>';
