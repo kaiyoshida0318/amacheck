@@ -1922,6 +1922,10 @@
   .acp-budwarn { margin: 0 0 10px; padding: 10px 14px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 10px; font-size: 13px; color: #7f1d1d; line-height: 1.6; }
   .acp-budwarn ul { margin: 6px 0 0; padding-left: 20px; } .acp-budwarn li span { color: #991b1b; opacity: .85; font-size: 12.5px; }
   table.acp-table td.acp-budhit { background: #fef2f2; }
+  .acp-budtag.done { color: #94a3b8; font-weight: 600; cursor: pointer; } .acp-budtag.done:hover { color: #b91c1c; }
+  .acp-budack { float: right; margin: 0 0 6px 14px; padding: 6px 14px; border-radius: 8px; border: 1px solid #b91c1c; background: #b91c1c; color: #fff; font-weight: 800; font-size: 13px; cursor: pointer; white-space: nowrap; }
+  .acp-budack:hover { background: #991b1b; }
+  .acp-budack.done { background: #fff; color: #475569; border-color: #cbd5e1; font-weight: 600; } .acp-budack.done:hover { background: #f1f5f9; }
   .acp-budtag { display: block; margin-top: 2px; font-size: 11px; font-weight: 800; color: #b91c1c; white-space: nowrap; }
   /* v6.13：タブの赤い丸（再評価日が来たKWの数）。1けたは丸、2けた以上は横長。赤い丸があるときは、タブの右を広くあける（となりのタブの印に見えないように） */
   .rv-due-badge { display: inline-block; margin-left: 3px; min-width: 16px; padding: 0 5px; border-radius: 9px; white-space: nowrap; background: #dc2626; color: #fff; font-size: 10.5px; font-weight: 800; line-height: 16px; text-align: center; vertical-align: middle; box-sizing: border-box; opacity: 1; }
@@ -3228,7 +3232,7 @@ body.cw-on .cw-has-rest { background-image: repeating-linear-gradient(135deg, rg
     <div class="name"><span class="ama">Ama</span><span class="check">check</span></div>
   </div>
   <button class="newtab-btn" id="open-newtab" title="商品マスタ画面を新しいタブで開く"><span class="nt-ico">↗</span> 新しいタブ</button>
-  <span class="version">v6.38</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
+  <span class="version">v6.39</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
   <!-- v4.47：ヘッダーの右は ADcheck v1.1514 の決まりで3つのまとまり（ときどき使う｜毎日の作業｜表示・データ）。塗りつぶしは主役（レポート追加＝ブランドの橙）と警告（赤・光る）だけ -->
   <div class="header-right">
     <div class="hg">
@@ -4907,6 +4911,7 @@ const STORAGE_PL = 'amacheck_pl_v1';
 const STORAGE_RETURNS = 'amacheck_returns_v1';
 const STORAGE_CAT = 'amacheck_categories_v1';
 const STORAGE_KWMEMO = 'amacheck_kwmemo_v1';   // v5.96：KWのメモ（注視と別べつ） { 'M|…': { t:メモの文, at:'YYYY-MM-DD HH:MM' }, __mig:引っこしを済ませた日 }
+const STORAGE_ACPBUDACK = 'amacheck_acpbudack_v1';   // v6.39：日予算いっぱいの日を「確認した」印（ { d:'その日までは確認済み' } ）
 const STORAGE_KWPATROL = 'amacheck_kwpatrol_v1';   // v6.26：見回りの基準（既存KW分析用データの「さがす」。 { on:{id:bool}, v:{名前:数字} }）
 const STORAGE_KWPOLICY = 'amacheck_kwpolicy_v1';   // v5.94：表示KW分析用データの依頼文に入れる「今月の方針」 { text, at }
 const STORAGE_CAMPURL = 'amacheck_campurl_v1';   // v3.14：キャンペーン名 → 広告管理画面のURL
@@ -5246,6 +5251,8 @@ function saveReturns(){ return persistKey(STORAGE_RETURNS, returnsData); }
 let categories = {};
 function saveCategories(){ return persistKey(STORAGE_CAT, categories); }
 // v3.14：キャンペーン名 → 広告管理画面（キャンペーンマネージャー）のURL。KW-日月別データでキャンペーンを選ぶとリンクが出る
+let acpBudAck = { d: '' };   // v6.39
+function saveAcpBudAck(){ return persistKey(STORAGE_ACPBUDACK, acpBudAck); }
 let kwPatrol = { on: {}, v: {} };   // v6.26：見回りの基準の設定（空＝最初の数字）
 function saveKwPatrol(){ return persistKey(STORAGE_KWPATROL, kwPatrol); }
 let kwPolicy = { text: '', at: '' };   // v5.94
@@ -5273,7 +5280,7 @@ const CAMP_URL_OLD = {
 function saveCampUrls(){ return persistKey(STORAGE_CAMPURL, campUrls); }
 function campUrlOf(name){ const u = campUrls && campUrls[String(name || '').trim()]; return (typeof u === 'string' && /^https:\/\//i.test(u)) ? u : ''; }
 
-const AMACHECK_KEYS = [STORAGE_PRODUCTS, STORAGE_SHIPMENTS, STORAGE_SALES, STORAGE_ADDATA, STORAGE_ADCAMP, STORAGE_ADKW, STORAGE_ADCLOSE, STORAGE_PL, STORAGE_RETURNS, STORAGE_CAT, STORAGE_CAMPAIGNS, STORAGE_CAMPURL, STORAGE_PURCH, STORAGE_CHGLOG, STORAGE_KWWATCH, STORAGE_BIDHIST, STORAGE_CAMPPANEL, STORAGE_CAMPTPL, STORAGE_ANALYZE, STORAGE_MPL, STORAGE_KWWOFF, STORAGE_FETCHT, STORAGE_COLW, STORAGE_KWPOLICY, STORAGE_KWMEMO, STORAGE_KWPATROL];
+const AMACHECK_KEYS = [STORAGE_ACPBUDACK, STORAGE_PRODUCTS, STORAGE_SHIPMENTS, STORAGE_SALES, STORAGE_ADDATA, STORAGE_ADCAMP, STORAGE_ADKW, STORAGE_ADCLOSE, STORAGE_PL, STORAGE_RETURNS, STORAGE_CAT, STORAGE_CAMPAIGNS, STORAGE_CAMPURL, STORAGE_PURCH, STORAGE_CHGLOG, STORAGE_KWWATCH, STORAGE_BIDHIST, STORAGE_CAMPPANEL, STORAGE_CAMPTPL, STORAGE_ANALYZE, STORAGE_MPL, STORAGE_KWWOFF, STORAGE_FETCHT, STORAGE_COLW, STORAGE_KWPOLICY, STORAGE_KWMEMO, STORAGE_KWPATROL];
 
 // ==== 永続化: IndexedDB（大容量）優先。使えない時は localStorage(圧縮) にフォールバック ====
 function idbOpen(){
@@ -5331,7 +5338,7 @@ function persistKey(key, obj){
   const r = lzSet(key, obj); scheduleSync(); return r;
 }
 function amacheckStateMap(){
-  return { [STORAGE_PRODUCTS]: products, [STORAGE_SHIPMENTS]: shipments, [STORAGE_SALES]: saleRanges, [STORAGE_ADDATA]: adData, [STORAGE_ADCAMP]: adCampData, [STORAGE_ADKW]: adKwData, [STORAGE_ADCLOSE]: adClose, [STORAGE_PL]: plData, [STORAGE_RETURNS]: returnsData, [STORAGE_CAT]: categories, [STORAGE_CAMPAIGNS]: adCampaigns, [STORAGE_CAMPURL]: campUrls, [STORAGE_PURCH]: purchData, [STORAGE_CHGLOG]: globalChangeLogs, [STORAGE_KWWATCH]: kwWatch, [STORAGE_BIDHIST]: kwBidHist, [STORAGE_CAMPPANEL]: campPanels, [STORAGE_CAMPTPL]: campTpls, [STORAGE_ANALYZE]: analyzeStore, [STORAGE_MPL]: mplCfg, [STORAGE_KWWOFF]: kwWatchOff, [STORAGE_FETCHT]: fetchT, [STORAGE_COLW]: colwStore, [STORAGE_KWPOLICY]: kwPolicy, [STORAGE_KWMEMO]: kwMemo, [STORAGE_KWPATROL]: kwPatrol };
+  return { [STORAGE_ACPBUDACK]: acpBudAck, [STORAGE_PRODUCTS]: products, [STORAGE_SHIPMENTS]: shipments, [STORAGE_SALES]: saleRanges, [STORAGE_ADDATA]: adData, [STORAGE_ADCAMP]: adCampData, [STORAGE_ADKW]: adKwData, [STORAGE_ADCLOSE]: adClose, [STORAGE_PL]: plData, [STORAGE_RETURNS]: returnsData, [STORAGE_CAT]: categories, [STORAGE_CAMPAIGNS]: adCampaigns, [STORAGE_CAMPURL]: campUrls, [STORAGE_PURCH]: purchData, [STORAGE_CHGLOG]: globalChangeLogs, [STORAGE_KWWATCH]: kwWatch, [STORAGE_BIDHIST]: kwBidHist, [STORAGE_CAMPPANEL]: campPanels, [STORAGE_CAMPTPL]: campTpls, [STORAGE_ANALYZE]: analyzeStore, [STORAGE_MPL]: mplCfg, [STORAGE_KWWOFF]: kwWatchOff, [STORAGE_FETCHT]: fetchT, [STORAGE_COLW]: colwStore, [STORAGE_KWPOLICY]: kwPolicy, [STORAGE_KWMEMO]: kwMemo, [STORAGE_KWPATROL]: kwPatrol };
 }
 
 // ================= GitHub クラウド同期 =================
@@ -5822,6 +5829,7 @@ async function bootstrap(){
   kwMemo = await load(STORAGE_KWMEMO, null);   // v5.96
   if (!kwMemo || typeof kwMemo !== 'object' || Array.isArray(kwMemo)) kwMemo = {};
   try { kwMemoMigrate(); } catch (e) { console.warn('kwMemoMigrate', e); }
+  acpBudAck = await load(STORAGE_ACPBUDACK, null); if (!acpBudAck || typeof acpBudAck !== 'object' || Array.isArray(acpBudAck)) acpBudAck = { d: '' };   // v6.39
   kwPatrol = await load(STORAGE_KWPATROL, null);   // v6.26
   if (!kwPatrol || typeof kwPatrol !== 'object' || Array.isArray(kwPatrol)) kwPatrol = { on: {}, v: {} };
   if (!kwPatrol.on || typeof kwPatrol.on !== 'object') kwPatrol.on = {}; if (!kwPatrol.v || typeof kwPatrol.v !== 'object') kwPatrol.v = {};
@@ -9894,9 +9902,14 @@ function acpBudgetHits(){
     const pct = Math.round(cost / b * 100); if (pct >= ACP_BUD_PCT) { o.n++; o.hits.push({ d, cost: Math.round(cost), budget: b, pct }); } }));
   return Array.from(m.values()).filter(o => o.n > 0).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'ja'));
 }
-// タブ「全-広告別データ」の赤い丸＝直近7日に、日予算いっぱいの日があったキャンペーンの数（0なら出さない）
+// v6.39：［確認した］を押した日（acpBudAck.d）より新しい「日予算いっぱいの日」があるキャンペーンだけ＝まだ確認していないもの
+function acpBudNew(list){ const a = String((acpBudAck && acpBudAck.d) || ''); return (list || []).filter(o => o.hits.some(x => x.d > a)); }
+function acpBudAckSet(on){ const L = acpBudgetHits(); let mx = ''; L.forEach(o => o.hits.forEach(x => { if (x.d > mx) mx = x.d; }));
+  acpBudAck = { d: on ? mx : '' }; saveAcpBudAck(); acpTabCount(); if (document.body.classList.contains('view-acp')) renderAdCampView();
+  toast(on ? '確認した印を付けました。タブの赤い丸は、新しく日予算いっぱいの日が出るまで消えます' : '確認した印を外しました'); }
+// タブ「全-広告別データ」の赤い丸＝まだ確認していない、直近7日に、日予算いっぱいの日があったキャンペーンの数（0なら出さない）
 function acpTabCount(){
-  try { const el = document.getElementById('tab-adcamp-count'); if (!el) return; const n = acpBudgetHits().length;
+  try { const el = document.getElementById('tab-adcamp-count'); if (!el) return; const n = acpBudNew(acpBudgetHits()).length;
     el.innerHTML = n ? '<span class="rv-due-badge" title="直近' + ACP_BUD_DAYS + '日のうちに、日予算いっぱいまで使った日があるキャンペーンが ' + n + ' 件あります（予算で広告が止まったおそれ）">' + n + '</span>' : '';
     const tb = el.closest('button.tab'); if (tb) tb.classList.toggle('has-due', !!n); } catch (e) { console.warn('acpTabCount', e); }
 }
@@ -10128,20 +10141,25 @@ function renderAdCampView(){
   // v6.38：日予算いっぱいの日があったキャンペーン
   const BHL = acpBudgetHits(), BH = new Map(BHL.map(o => [o.name, o]));
   const budTip = o => o.hits.map(x => md(x.d) + ' ' + kwYen(x.cost) + '（予算の' + x.pct + '%）').join('、');
-  const budTag = nm => { const o = BH.get(nm); return o ? '<span class="acp-budtag" title="直近' + ACP_BUD_DAYS + '日のうち ' + o.n + ' 日、広告費が日予算の ' + ACP_BUD_PCT + '% 以上でした（予算で広告が止まったおそれ）：' + escapeHtml(budTip(o)) + '">⚠ ' + o.of + '日中' + o.n + '日</span>' : ''; };
+  const budTag = nm => { const o = BH.get(nm); return o ? '<span class="acp-budtag' + (budDone ? ' done' : '') + '"' + (budDone ? ' onclick="event.stopPropagation(); acpBudAckSet(false)"' : '') + ' title="' + (budDone ? '【確認済み】クリックすると、確認した印を外して、赤い帯と赤い丸をもう一度出します。' : '') + '直近' + ACP_BUD_DAYS + '日のうち ' + o.n + ' 日、広告費が日予算の ' + ACP_BUD_PCT + '% 以上でした（予算で広告が止まったおそれ）：' + escapeHtml(budTip(o)) + '">⚠ ' + o.of + '日中' + o.n + '日</span>' : ''; };
   const rowHtml = r => { const i = M.rows.indexOf(r);
     const sub = [r.type, r.product].filter(Boolean).join('・') + (r.registered ? '' : '　※広告キャンペーンに未登録');
     const st = r.fromStart ? '—' : (md(r.first) + (r.isNew ? '<br><b style="color:#b45309">' + r.age + '日目</b>' : (r.first.slice(0, 4) !== M.last.slice(0, 4) ? '' : '')));
     return '<tr class="acp-row' + (r.on ? '' : ' acp-off') + '" onclick="acpOpenKw(' + i + ')" title="クリックで、このキャンペーンの KW-日月別データ を開く">'
       + '<td class="acp-n">' + (r.isNew ? '<span class="acp-new">新規</span>' : '') + escapeHtml(r.name) + (r.on ? '' : '<span class="acp-stop">停止中</span>') + '<span class="acp-sub">' + escapeHtml(sub) + '</span></td>'
-      + '<td class="acp-s">' + st + '</td><td class="num' + (BH.has(r.name) ? ' acp-budhit' : '') + '">' + (r.budget == null ? '—' : kwYen(r.budget)) + budTag(r.name) + '</td>'
+      + '<td class="acp-s">' + st + '</td><td class="num' + (BH.has(r.name) && !budDone ? ' acp-budhit' : '') + '">' + (r.budget == null ? '—' : kwYen(r.budget)) + budTag(r.name) + '</td>'
       + full(r.mon) + pdCells(r.pd, 'pd') + mini(r.l7, 'l7') + mini(r.prev, 'pv') + gCell(r.on ? { group: 'camp', only: 'c:' + r.name } : null) + '</tr>'; };
   const nw = M.rows.filter(r => r.isNew), old = M.rows.filter(r => !r.isNew);
   const ymL = (+M.ym.slice(5)) + '月', pymL = (+M.pym.slice(5)) + '月';
   let h = '<div class="master-card"><div class="acp-head"><span class="acp-note">データは ' + md(M.last) + ' まで。行をクリックすると、そのキャンペーンの KW-日月別データ を開きます。</span>'
     + '<button class="acpt-open" onclick="acpOpenTrend()" title="キャンペーンごとの数字を、月別・日別のグラフと表で見る（開いてから 月別／日別 を切り替えられます）">📈 推移グラフ（月別・日別）</button></div>';
-  if (BHL.length) h += '<div class="acp-budwarn"><b>⚠ 日予算いっぱいの日があったキャンペーン：' + BHL.length + ' 件</b>（直近' + ACP_BUD_DAYS + '日。広告費が日予算の ' + ACP_BUD_PCT + '% 以上の日）。予算を使い切って、その日の途中で広告が止まっていたおそれがあります。'
-    + '<ul>' + BHL.map(o => '<li><b>' + escapeHtml(o.name) + '</b>（日予算 ' + kwYen(o.budget) + '）：' + o.of + '日中 <b>' + o.n + '日</b>　<span>' + escapeHtml(budTip(o)) + '</span></li>').join('') + '</ul></div>';
+  const budDone = BHL.length > 0 && !acpBudNew(BHL).length;   // v6.39：確認済み＝赤い帯は出さない
+  if (BHL.length && !budDone) { const done = false;
+    h += '<div class="acp-budwarn' + (done ? ' done' : '') + '">'
+      + (done ? '<button class="acp-budack done" onclick="acpBudAckSet(false)" title="確認した印を外して、タブの赤い丸をもう一度出す">✓ 確認済み（外す）</button>'
+              : '<button class="acp-budack" onclick="acpBudAckSet(true)" title="押すと、タブの赤い丸が消えます。新しく日予算いっぱいの日が出たら、また赤い丸が出ます">✓ 確認した</button>')
+      + '<b>⚠ 日予算いっぱいの日があったキャンペーン：' + BHL.length + ' 件</b>（直近' + ACP_BUD_DAYS + '日。広告費が日予算の ' + ACP_BUD_PCT + '% 以上の日）。予算を使い切って、その日の途中で広告が止まっていたおそれがあります。'
+      + '<ul>' + BHL.map(o => '<li><b>' + escapeHtml(o.name) + '</b>（日予算 ' + kwYen(o.budget) + '）：' + o.of + '日中 <b>' + o.n + '日</b>　<span>' + escapeHtml(budTip(o)) + '</span></li>').join('') + '</ul></div>'; }
   try { acpTabCount(); } catch (e) {}
   h += '<div class="acp-wrap"><table class="acp-table" data-cw-off="1"><thead>'
     + '<tr class="acp-g"><th rowspan="2">キャンペーン</th><th rowspan="2">開始</th><th rowspan="2">日予算</th>'
