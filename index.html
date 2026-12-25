@@ -3217,7 +3217,7 @@ body.cw-on .cw-has-rest { background-image: repeating-linear-gradient(135deg, rg
     <div class="name"><span class="ama">Ama</span><span class="check">check</span></div>
   </div>
   <button class="newtab-btn" id="open-newtab" title="商品マスタ画面を新しいタブで開く"><span class="nt-ico">↗</span> 新しいタブ</button>
-  <span class="version">v6.31</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
+  <span class="version">v6.32</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
   <!-- v4.47：ヘッダーの右は ADcheck v1.1514 の決まりで3つのまとまり（ときどき使う｜毎日の作業｜表示・データ）。塗りつぶしは主役（レポート追加＝ブランドの橙）と警告（赤・光る）だけ -->
   <div class="header-right">
     <div class="hg">
@@ -15863,7 +15863,7 @@ function kwwAlignCols(root){
 //  対象：そのページにいま出ているキーワード（並びも同じ）。日＝③KWデータのある日ぜんぶ（画面で選んでいる期間ではない）。
 //  数字は記号なし（¥・,・% を付けない）。ROAS などの割り算の列は入れない（受け取った側で計算する。依頼文に式を書く）。
 let _kwAna = null;
-const KWANA_HEAD = ['日付', '商品', '広告タイプ', 'キャンペーン', '広告グループ', 'KW／ターゲット', 'マッチ', '種別', '状態', '注視', '注視チェック日', 'メモ', '再評価日', '入札額', '表示', 'クリック', '広告費', '注文', '売上', '売上の出そろい', 'ターゲットID', '損益分岐ROAS'];   // v5.91：ターゲットID を足した。v5.97：再評価日（メモの頭の日付を YYYY-MM-DD に。無ければ空）を足した＝21列
+const KWANA_HEAD = ['日付', '商品', '広告タイプ', 'キャンペーン', '広告グループ', 'KW／ターゲット', 'マッチ', '種別', '状態', '注視', '注視チェック日', 'メモ', '再評価日', '入札額', '表示', 'クリック', '広告費', '注文', '売上', '売上の出そろい', 'ターゲットID', '損益分岐ROAS', '入札の変更記録'];   // v5.91：ターゲットID を足した。v5.97：再評価日（メモの頭の日付を YYYY-MM-DD に。無ければ空）を足した＝21列
 const KWANA_TG = {
   // v6.25：retire＝撤退済みの商品／bidwait＝入札を変えて7日以内（メモなし・再評価日なしのKWだけ。結果が出るまで待つ）を足した
   exist:  { nomark: '対象外（見回りの印なし）', stop: '対象外（停止中）', retire: '対象外（撤退の商品）', none: '対象（メモなし）', nodate: '対象（メモあり・再評価日なし）', due: '対象外（再評価日が来た・管理中-KW一覧で対応）', wait: '待ち（再評価日の前）', bidwait: '待ち（入札を変えて7日以内）' },
@@ -15891,13 +15891,15 @@ function kwPatrolV(key){ const v = kwPatrol && kwPatrol.v ? kwPatrol.v[key] : nu
 function kwPatrolOn(id){ return !(kwPatrol && kwPatrol.on && kwPatrol.on[id] === false); }
 function kwPatrolText(c){ return c.f.map(f => f[1] + ' ' + kwPatrolV(f[0]).toLocaleString() + ' ' + f[3]).join('') + c.tail; }
 // 1つのKW（e＝kwIndex の1件）に付く印の id の並び。be＝その商品の損益分岐ROAS（%。null なら仮の数字）、bc＝最後に入札が変わった記録、L＝データの最終日
-function kwPatrolMarks(e, be, L){
+function kwPatrolMarks(e, be, L, k){
   const rs = e.rows || [], sum = (a, b) => { const o = { clk: 0, cost: 0, ord: 0, sales: 0, n: 0 }; rs.forEach(r => { if (r.ds >= a && r.ds <= b) { o.clk += +r.clicks || 0; o.cost += +r.cost || 0; o.ord += +r.orders || 0; o.sales += +r.sales || 0; o.n++; } }); o.roas = o.cost > 0 ? o.sales / o.cost * 100 : null; o.cpc = o.clk > 0 ? o.cost / o.clk : null; return o; };
   const D = n => gAddDays(L, -n), l30 = sum(D(29), L), s30 = sum(D(59), D(30)), l14 = sum(D(13), L), l7 = sum(D(6), L), p21 = sum(D(27), D(7));
   const BE = be != null ? be : kwPatrolV('be'), V = kwPatrolV, out = [];
   // 入札の動き：最後に変わった日・最後に上がった日（データのいちばん古い日より前のことは分からないので、その日を「最後」とみなす）
-  let pv = null, lastChg = null, lastUp = null, first = null; rs.slice().sort((a, b) => a.ds < b.ds ? -1 : 1).forEach(r => { if (!first) first = r.ds; const b = (r.bid != null && r.bid !== '' && isFinite(+r.bid) && +r.bid > 0) ? +r.bid : null; if (b == null) return; if (pv != null && b !== pv) { lastChg = r.ds; if (b > pv) lastUp = r.ds; } pv = b; });
-  const daysSince = d => Math.round((new Date(L + 'T00:00:00') - new Date((d || first || L) + 'T00:00:00')) / 86400000);
+  // v6.32：入札の動きは、取り込みの記録（kwBidChanges）から。記録を始めた日より前は分からないので、その日から数える（記録が無ければ、データのいちばん古い日から）
+  const BC = kwBidChanges(k || ''), first = rs.reduce((m, r) => (!m || r.ds < m) ? r.ds : m, null), base = BC.since || first || L;
+  const lastChg = BC.last ? BC.last.d : null, lastUp = BC.lastUp ? BC.lastUp.d : null;
+  const daysSince = d => Math.max(0, Math.round((new Date(L + 'T00:00:00') - new Date((d || base) + 'T00:00:00')) / 86400000));
   if (kwPatrolOn('1') && s30.cost >= V('c1cost') && s30.roas != null && s30.roas < BE) out.push('1');
   if (kwPatrolOn('2') && (s30.clk + l30.clk) >= V('c2clk') && (s30.ord + l30.ord) === 0) out.push('2');
   if (kwPatrolOn('4') && l7.clk >= V('c4clk') && ((l7.roas != null && p21.roas != null && p21.roas > 0 && l7.roas <= p21.roas * V('c4roas') / 100) || (l7.cost > 0 && l7.roas == null && p21.roas != null && p21.roas > 0) || (l7.cpc != null && p21.cpc != null && p21.cpc > 0 && l7.cpc >= p21.cpc * V('c4cpc') / 100))) out.push('4');
@@ -15947,6 +15949,14 @@ function kwPatrolRender(){
   body.querySelector('#kwpt-count').addEventListener('click', () => { const r = kwPatrolCount(); if (!r) { toast('配信中のキーワードがありません'); return; } kwPatrolOpen._cnt = r; kwPatrolRender(); });
   body.querySelector('#kwpt-reset').addEventListener('click', () => { kwPatrol = { on: {}, v: {} }; saveKwPatrol(); kwPatrolOpen._cnt = null; kwPatrolRender(); toast('見回りの基準を、最初の数字に戻しました'); });
 }
+// v6.32：入札が変わった記録。③KWデータの「入札額」は**取り込んだときの値**で、その取り込み分の全部の日に同じ値が入る（日ごとの値ではない）。
+//   なので、入札額の列が変わった日を「変えた日」にしてはいけない（実データで、12/18 に変えたものが 12/1 の変更に見えていた）。
+//   正しい記録は kwBidHist（v4.12。取り込みのたびに、前とちがう入札額を見つけた日を残している）。d＝見つけた日、from→bid。
+//   返すもの：{ chg:[{d,from,bid}]（古い順）, last:最後の変更, lastUp:最後に上がった変更, since:記録を始めた日（これより前は分からない） }
+function kwBidChanges(k){
+  const h = (kwBidHist && kwBidHist[k]) || [], chg = h.filter(x => x.from != null && isFinite(+x.from)).map(x => ({ d: x.d, from: +x.from, bid: +x.bid }));
+  return { chg, last: chg.length ? chg[chg.length - 1] : null, lastUp: chg.filter(x => x.bid > x.from).slice(-1)[0] || null, since: h.length ? h[0].d : null };
+}
 const KWANA_BIDWAIT_DAYS = 7;   // v6.25：入札を変えてから、この日数のあいだは「待ち」（ADcheck と同じ7日）
 // v6.25：商品の損益分岐ROAS（%）＝販売価格 ÷ 広告費を引く前の利益 × 100。出せないときは null
 function kwAnaBreakeven(q){ try { const pf = calcProfit(q), sp = Number(q.sellingPrice) || 0; return (pf != null && pf > 0 && sp > 0) ? Math.round(sp / pf * 100) : null; } catch (e) { return null; } }
@@ -15970,21 +15980,25 @@ function kwAnaBuild(mkeys, opt){   // opt.tgt＝いちばん右に「依頼の�
     // v6.25：損益分岐（キャンペーンの商品が2つ以上なら、いちばん高い＝きびしいほう）／撤退済みの商品か／最後に入札が変わった日
     const bes = pl.map(kwAnaBreakeven).filter(v => v != null), be = bes.length ? Math.max.apply(null, bes) : null;
     const retired = pl.length > 0 && pl.every(q => productStatus(q) === 'withdrawn');
-    let bc = null; { let pv = null; e.rows.slice().sort((a, b) => a.ds < b.ds ? -1 : 1).forEach(r => { const b = (r.bid != null && r.bid !== '' && isFinite(+r.bid) && +r.bid > 0) ? +r.bid : null; if (b == null) return; if (pv != null && b !== pv) bc = { ds: r.ds, from: pv, to: b }; pv = b; }); }
-    const bidRecent = !!(bc && bc.ds >= bidFrom);
+    const BC = kwBidChanges(k), bc = BC.last;   // v6.32：最後に入札が変わった記録（取り込みのたびに見つけた変更。日ごとの入札額の列は使わない）
+    const bcTxt = BC.chg.slice(-4).reverse().map(x => md2(x.d) + ' ' + x.from + '→' + x.bid).join('／');   // 新しい順に4つまで
+    // v6.32：前回も様子見だったか（メモのいちばん新しい記録に「様子見・維持・観察…」があり、「◯円→◯円」の変更が無い）
+    const memo1 = String(memo || '').split(/[\r\n]|／|\/(?=\d{4}-)/)[0], mChg = /(\d+)\s*円\s*(?:→|->|から)\s*(\d+)\s*円/.exec(memo1);
+    const keepPrev = !!memo && /様子見|維持|観察|検証|経過確認|確定待ち|据え置/.test(memo1) && !(mChg && mChg[1] !== mChg[2]);
+    const bidRecent = !!(bc && bc.d >= bidFrom);
     const reYmd = mdN != null ? String(mdN).replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3') : '';
     const cat0 = stp ? 'stop' : retired ? 'retire' : (memo && mdN != null) ? (mdN <= todayN ? 'due' : 'wait') : bidRecent ? 'bidwait' : !memo ? 'none' : 'nodate';
     // v6.26：既存KW では、見回りの基準に当たったKWだけを対象にする（当たらなかったものは nomark＝対象外（見回りの印なし））
-    const marks = (tgt === 'exist' && (cat0 === 'none' || cat0 === 'nodate')) ? kwPatrolMarks(e, be, lastD) : [];
+    const marks = (tgt === 'exist' && (cat0 === 'none' || cat0 === 'nodate')) ? kwPatrolMarks(e, be, lastD, k) : [];
     const cat = (tgt === 'exist' && (cat0 === 'none' || cat0 === 'nodate') && !marks.length) ? 'nomark' : cat0; nT[cat] = (nT[cat] || 0) + 1;
     marks.forEach(id => { nMk[id] = (nMk[id] || 0) + 1; });
-    const tg = (KWANA_TG[tgt] || {})[cat] || '', mkTxt = kwPatrolLabel(marks);
-    const why = cat === 'stop' ? '停止中' : cat === 'retire' ? '商品が撤退済み' : cat === 'due' ? '再評価日 ' + md2(reYmd) + ' が来た' : cat === 'wait' ? '再評価日 ' + md2(reYmd) + ' の前'
-      : cat === 'bidwait' ? md2(bc.ds) + ' に入札が変わった（' + bc.from + '円→' + bc.to + '円）。結果を待つ' : cat === 'nomark' ? '見回りの基準に当たらない（' + (memo ? 'メモあり・再評価日なし' : 'メモなし') + '）' : (cat === 'none' ? 'メモなし' : 'メモあり・再評価日なし') + (marks.length ? '。見回りの印 ' + marks.length + ' つ' : '');
-    kws.push({ tg, cat, why, be, bc, marks, mkTxt, k, target: e.target || '', match: e.match || '', campaign: e.campaign || '', bid: e.bidNow, md: mdN, due: mdN != null && mdN <= todayN, won, memo: !!memo, stopped: stp });
+    const tg = (KWANA_TG[tgt] || {})[cat] || '', mkTxt = kwPatrolLabel(marks); if (cat === 'due' && keepPrev) nT.keep2 = (nT.keep2 || 0) + 1;
+    const why = cat === 'stop' ? '停止中' : cat === 'retire' ? '商品が撤退済み' : cat === 'due' ? '再評価日 ' + md2(reYmd) + ' が来た' + (keepPrev && tgt === 'adjust' ? '。前回も様子見（今回は結論を出す）' : '') : cat === 'wait' ? '再評価日 ' + md2(reYmd) + ' の前'
+      : cat === 'bidwait' ? md2(bc.d) + ' に入札が変わった（' + bc.from + '円→' + bc.bid + '円）。結果を待つ' : cat === 'nomark' ? '見回りの基準に当たらない（' + (memo ? 'メモあり・再評価日なし' : 'メモなし') + '）' : (cat === 'none' ? 'メモなし' : 'メモあり・再評価日なし') + (marks.length ? '。見回りの印 ' + marks.length + ' つ' : '');
+    kws.push({ tg, cat, why, be, bc, bcTxt, keepPrev, marks, mkTxt, k, target: e.target || '', match: e.match || '', campaign: e.campaign || '', bid: e.bidNow, md: mdN, due: mdN != null && mdN <= todayN, won, memo: !!memo, stopped: stp });
     const fix = [ps, e.type || '', e.campaign || '', e.adGroup || '', e.target || '', e.match || '', e.kind || '', stp ? '停止中' : '配信中', won ? 'はい' : 'いいえ', won ? String(w.at || '').replace(/-/g, '/') : '', memo.replace(/\s*[\r\n]+\s*/g, ' ／ '), reYmd];   // メモの改行は「／」に（1行＝1レコードを守る）
     e.rows.forEach(r => { if (!from || r.ds < from) from = r.ds; if (r.ds > to) to = r.ds;
-      rows.push([r.ds.replace(/-/g, '/')].concat(fix, [(r.bid != null && r.bid !== '' && isFinite(+r.bid)) ? String(+r.bid) : '', n0(r.imp), n0(r.clicks), n0(r.cost), n0(r.orders), n0(r.sales), settle(r.ds), String(r.targetId || ''), be == null ? '' : String(be)], tgt ? [tg, why] : [], tgt === 'exist' ? [mkTxt] : [])); }); });
+      rows.push([r.ds.replace(/-/g, '/')].concat(fix, [(r.bid != null && r.bid !== '' && isFinite(+r.bid)) ? String(+r.bid) : '', n0(r.imp), n0(r.clicks), n0(r.cost), n0(r.orders), n0(r.sales), settle(r.ds), String(r.targetId || ''), be == null ? '' : String(be), bcTxt], tgt ? [tg, why] : [], tgt === 'exist' ? [mkTxt] : [])); }); });
   return { rows, nKw, nWatch, nMemo, nManaged, nStop, nT, nMk, lastD, kws, from, to, prods: Array.from(prodSet) };
 }
 // v5.94：依頼文を2つに分けた。
@@ -15994,6 +16008,7 @@ function kwAnaBuild(mkeys, opt){   // opt.tgt＝いちばん右に「依頼の�
 function kwAnaPrompt(src, B, fn, mode, flt){   // flt＝管理中-KW一覧の絞りこみの名前（v5.97）
   const find = mode === 'find', ex = mode === 'exist', one = !find && !ex && src === 'KW個別';   // ex＝既存KW分析用データ（v6.11）   // one＝KW 個別のモーダルから（v6.09）
   const d = x => x.replace(/-/g, '/'), t = todayStr(), mmdd = t.slice(5, 7) + t.slice(8, 10), ymd = t.replace(/-/g, ''), yen = v => '¥' + Math.round(v).toLocaleString();
+  const reA = gAddDays(t, 7), reATag = reA.slice(2, 4) + '-' + reA.slice(5, 7) + reA.slice(8, 10);   // v6.32：表示KW・KW 個別の再評価日＝7日あと（前は4日。4日では数字が少なすぎて、毎回「様子見」になっていた）
   const reD = gAddDays(t, 4), reTag = reD.slice(2, 4) + '-' + reD.slice(5, 7) + reD.slice(8, 10);   // 再評価日（今日の4日あと）と、メモの先頭の形「26-1225」
   // 商品ごとの採算の目安（商品マスタの通常価格。利益＝販売価格−原価−販売手数料−FBA手数料。損益分岐ROAS＝販売価格÷利益）
   const pl = (B.prods || []).map(q => { const pf = calcProfit(q), sp = Number(q.sellingPrice) || 0; if (pf == null || !(sp > 0)) return null;
@@ -16044,7 +16059,7 @@ function kwAnaPrompt(src, B, fn, mode, flt){   // flt＝管理中-KW一覧の絞
       + '・CSV の右はしの列「依頼の対象」で、キーワードを分けています。そのとなりの「対象・対象外の理由」に、そう分けた理由が書いてあります。\n'
       + '・対象の ' + nDueT + ' 件は、1つ残らず表に入れてください。あなたがキーワードをさがす必要はありません。対象は、こちらで決めてあります。\n'
       + '　- 対象（再評価日が来た）：' + nDueT + ' 件。メモを読んで、前に手を入れたあと数字がどう変わったかを見て、次の手（さらに下げる・上げる・元に戻す・止める・そのまま続ける）を決めてください。\n'
-      + '　　そのまま続けるものも、表に入れます（調整内容は「様子見（メモだけ）」。次の再評価日を入れたメモを書きます）。再評価日が来たままにしないためです。\n'
+      + '　　入札を変えないものも、表に入れます（調整内容は「様子見（メモだけ）」か「卒業」。下の【様子見の決まり】に従います）。\n'
       + (nWait ? '　- 待ち（再評価日の前）：' + nWait + ' 件。結果を待っているキーワードです。表に入れません。くらべる材料として使ってください。\n' : '')
       + (nRet ? '　- 対象外（撤退の商品）：' + nRet + ' 件。もう売らない商品のキーワードです。表に入れません。\n' : '')
       + ((nUn + nNoD + nBidW) ? '　- 対象外（再評価日なし・既存KW分析用データで対応）：' + (nUn + nNoD + nBidW) + ' 件。見直しの日が決まっていないキーワードです。別の依頼で見るので、表に入れません。くらべる材料として使ってください。\n' : '')
@@ -16055,7 +16070,9 @@ function kwAnaPrompt(src, B, fn, mode, flt){   // flt＝管理中-KW一覧の絞
     + '・行が無い日は、その日にそのキーワードのデータが無い日です（表示もクリックも無かった日）。\n'
     + '・列：' + KWANA_HEAD.join('／') + (ex || lst ? '／依頼の対象／対象・対象外の理由' : '') + (ex ? '／見回りの印' : '') + '\n'
     + '・損益分岐ROAS：その商品の、広告で赤字にならない境目の ROAS（%）です。ROAS がこれより低いと赤字です（販売価格 ÷ 広告費を引く前の利益。キャンペーンに商品が2つ以上あるときは、高いほう）。空欄は、利益が分からない商品です。そのときは仮に 200% を基準にし、判断根拠に「利益が分からないため、仮の基準」と書いてください。\n'
-    + '・金額は円、数字に記号は付けていません。入札額は、その日の入札単価です。前の日と変わっていれば、その日に入札を変えています。\n'
+    + '・金額は円、数字に記号は付けていません。\n'
+    + '・入札額の列は、データを取り込んだときの値です。日ごとの値ではありません（同じ取り込みの日は、全部同じ値になります）。入札額の列が変わった日を、入札を変えた日とみなさないでください。いちばん新しい日の値が、今の入札額です。\n'
+    + '・入札を変えた日は、「入札の変更記録」の列（ツールが取り込みのたびに見つけた変更。新しい順に「12/18 70→80」の形。日付は、変わっているのを見つけた日）と、メモの日付（「1218-」＝12/18）を使ってください。空欄は、記録が無い（変えていないか、記録を始める前）という意味です。\n'
     + '・状態：配信中／停止中。注視：「はい」は、毎日見ているキーワードです。メモは、入札を変えた日や理由を自分で書いた記録です（「1214-」は 12/14 の記録、先頭の「26-1218再評価。」は 2026/12/18 に見直す予定、という意味です）。メモは、注視していないキーワードにも付いています。再評価日の列は、メモの先頭の日付です（空欄は日付なし）。\n'
     + '・ROAS＝売上÷広告費、CPC＝広告費÷クリック、CVR＝注文÷クリック で計算してください。\n'
     + '・「売上の出そろい」が「まだ増える」の日は、売上と注文があとから増えます（クリックした日から最大14日あとまで計上されます）。直近の数字は確定値ではありません。「出そろう前に取ったまま」の日も、本当の売上より少ないことがあります。\n\n';
@@ -16114,8 +16131,15 @@ function kwAnaPrompt(src, B, fn, mode, flt){   // flt＝管理中-KW一覧の絞
       + '・ROAS が損益分岐より低い状態が続いているものは、入札を下げます。過去に成約の実績があるものは、いきなり止めずに少しずつ下げます。\n'
       + '・ROAS が高く、入札を上げても採算に余裕があるものは、小さく上げて試します。\n'
       + '・入札を変える幅は小さく（目安は5円きざみ）。直前に変えたばかりのものは、さらに控えめにします。\n'
-      + '・入札を変えた日の前と後で、CPC・クリック・ROAS がどう変わったかを見ます。メモの記録とも合わせて見ます。\n'
-      + '・クリックが少なくて判断できないものは、変えません（表に入れません）。新しく始めたキーワードは、注文の計上が遅れることを考えて、止める判断を急ぎません。\n'
+      + '・入札を変えた日（メモの日付と「入札の変更記録」）の前と後で、CPC・クリック・ROAS がどう変わったかを見ます。\n'
+      + '・新しく始めたキーワードは、注文の計上が遅れることを考えて、止める判断を急ぎません。\n'
+      + '【様子見の決まり】（同じキーワードが、いつまでも様子見のままにならないようにします）\n'
+      + '・「売上がまだ暫定だから」だけを理由に、様子見にしないでください。注文と売上は、ほとんどがクリックから2〜3日のうちに付きます。いちばん新しい3日を除いた期間の数字で判断します。\n'
+      + '・様子見にしてよいのは、入札を変えた日（または前回のメモの日）からあとの、いちばん新しい3日を除いたクリックが 30 回に満たないときだけです。30 回以上あれば、変える（下げる・上げる・元に戻す・止める）か、卒業かを決めます。\n'
+      + '・様子見は、続けて1回までです。「対象・対象外の理由」に「前回も様子見」とあるキーワード' + (nT.keep2 ? '（' + nT.keep2 + ' 件）' : '') + 'は、今回は様子見にできません。変えるか、卒業かを、今ある数字で決めてください。クリックが少なすぎて決められないものは、卒業にします（見回りの基準が、あとで拾います）。\n'
+      + '・様子見のメモには、次回の決め方を書きます。「次回、◯/◯以降が30クリック以上で ROAS ◯%未満なら ◯円→◯円に減額、以上なら卒業」のように、数字と行き先を決めておきます。メモの今日の記録は「様子見。」で始めます。\n'
+      + '・卒業＝もう毎回見直さなくてよい、という意味です。調整内容を「卒業」にし、メモは再評価日を付けずに、「卒業。' + mmdd + '-…」のように、必ず「卒業。」の字で始めます（数字で始めると、ツールが日付と読んでしまいます。再評価日が無くなるので、次からこの依頼の対象になりません。数字がおかしくなったら、見回りの基準が拾います）。\n'
+
       + '・実際の CPC が入札額を大きく上回っているものは、入札戦略・掲載枠の上乗せ・日予算の設定を先に確かめる必要があります（調整内容を「設定確認」にします）。\n\n';
   if (find) {   // v6.08：復活させるべきものだけの一覧（注視すべきものを見つけるのは、やめた＝表を見て自分でチェックを入れる）
     return h + '【作ってほしいエクセル】\n'
@@ -16145,8 +16169,8 @@ function kwAnaPrompt(src, B, fn, mode, flt){   // flt＝管理中-KW一覧の絞
   h += '【作ってほしいエクセル】\n'
     + 'ファイル名：' + xl + '　シートは次の2つです。\n\n'
     + '■ シート1「' + sheet1 + '」\n'
-    + (lst ? '・1行＝対象のキーワード1つ。対象の ' + nDueT + ' 件を、1つ残らず入れます（入札を変えないものは、調整内容を「様子見（メモだけ）」にして入れます）。表の行の数は、' + nDueT + ' 行になります。\n'
-         + '・表のいちばん上（見出しの上）に、1行で「対象 ' + nDueT + ' 件＝入札を変える ◯件＋様子見 ◯件」と書いてください。\n'
+    + (lst ? '・1行＝対象のキーワード1つ。対象の ' + nDueT + ' 件を、1つ残らず入れます（入札を変えないものは、調整内容を「様子見（メモだけ）」か「卒業」にして入れます）。表の行の数は、' + nDueT + ' 行になります。\n'
+         + '・表のいちばん上（見出しの上）に、1行で「対象 ' + nDueT + ' 件＝入札を変える ◯件＋様子見 ◯件＋卒業 ◯件」と書いてください。\n'
          : '・1行＝入札などを変えるキーワード1つ。変えないものは入れません。\n')
     + '・並び：同じキャンペーンの行は、続けて並べます（ばらばらにしない）。キャンペーンの順は、いちばん大事な行があるキャンペーンから。同じキャンペーンの中は、大事な順（先に手を付けるものを上に）。\n'
     + '・色：キャンペーンごとに、行の地の色を変えます。同じキャンペーン名の行は同じ色、となり合うキャンペーンはちがう色（どれもうすい色）にして、キャンペーンの切れ目がひと目で分かるようにします。\n'
@@ -16155,10 +16179,12 @@ function kwAnaPrompt(src, B, fn, mode, flt){   // flt＝管理中-KW一覧の絞
     + '・書き方：判断根拠とメモは、読んだ人がそのまま意味の分かる文にします。列の名前や記号だけで書かず（✕「ROAS_S:168」）、「確定した期間の ROAS 168%」「損益分岐 250% より低い」のように書きます。ツールに貼るメモは、短い文にします。\n'
     + (lst ? '' : '・同じ日に、前のエクセルでもう出したキーワードは、もう一度出しません。\n')
     + '・現在入札：CSV のいちばん新しい日の入札額。推奨入札：円の整数' + (find ? '（「様子見（メモだけ）」のものは、現在入札と同じ数字）' : '') + '。\n'
-    + (find ? '・調整内容：減額／増額テスト／条件付増額／停止／様子見（メモだけ）／再開 のような短い言葉。\n' : '・調整内容：減額／増額テスト／条件付増額／停止／様子見（メモだけ） のような短い言葉。先に設定の確認が要るものは「設定確認」。\n')
-    + '・判断根拠：期間（例 12/14〜20）と、クリック・注文・ROAS などの数字を入れて、2〜3文で。' + (find ? 'なぜ手を入れるのかが分かるように書きます。' : '止めずに下げる、などの理由も書きます。') + '\n'
-    + '・Amacheckメモ（追記用）：ツールのメモ欄にそのまま貼る文。いちばん先頭に、再評価する日を「年2けた-月日4けた＋再評価。」の形で書きます（再評価日は4日ほどあと。' + d(reD) + ' なら「' + reTag + '再評価。」）。そのあとに今日の日付「' + mmdd + '-」を付けて、根拠の数字と、やること（例：110円→95円に減額）を1〜2文で書きます。\n'
-    + '　例：' + reTag + '再評価。' + mmdd + '-12/14〜20のROAS94%、直近2日も40%と低迷。' + '110円→95円に減額し、成約力の回復を確認する。\n'
+    + (find ? '・調整内容：減額／増額テスト／条件付増額／停止／様子見（メモだけ）／再開 のような短い言葉。\n' : '・調整内容：減額／増額テスト／条件付増額／停止／様子見（メモだけ）／卒業 のような短い言葉。先に設定の確認が要るものは「設定確認」。\n')
+    + '・判断根拠：期間（例 12/14〜20）と、クリック・注文・ROAS などの数字を入れて、2〜3文で。' + (find ? 'なぜ手を入れるのかが分かるように書きます。' : '止めずに下げる、などの理由も書きます。「注視推奨」は書きません（管理中のキーワードなので）。') + '\n'
+    + '・Amacheckメモ（追記用）：ツールのメモ欄にそのまま貼る文。いちばん先頭に、再評価する日を「年2けた-月日4けた＋再評価。」の形で書きます（再評価日は7日あと。' + d(reA) + ' なら「' + reATag + '再評価。」）。そのあとに今日の日付「' + mmdd + '-」を付けて、根拠の数字と、やること（例：110円→95円に減額）を1〜2文で書きます。\n'
+    + '　例（変える）：' + reATag + '再評価。' + mmdd + '-12/14〜20のROAS94%、直近2日も40%と低迷。' + '110円→95円に減額し、成約力の回復を確認する。\n'
+    + '　例（様子見）：' + reATag + '再評価。' + mmdd + '-様子見。12/19〜22は18クリック0件で判断できない。次回、12/19以降が30クリック以上でROAS278%未満なら44円→39円に減額、以上なら卒業。\n'
+    + '　例（卒業）：卒業。' + mmdd + '-12/1〜21のROAS420%で安定。60円のまま、見回りにまかせる。\n'
     + '・再評価日の列・広告グループ名の列は作りません（再評価日はメモの先頭に書くため）。\n'
     + '・見た目：1行目は見出し（濃い色の地に白い太字。スクロールしても動かないよう固定）。調整内容と推奨入札のセルだけは、キャンペーンの色より優先して、下げるものはうすい赤、上げるものはうすい緑。文は折り返して全部読めるように。\n\n'
     + '■ シート2「' + sheet2 + '」\n'
@@ -16169,7 +16195,7 @@ function kwAnaPrompt(src, B, fn, mode, flt){   // flt＝管理中-KW一覧の絞
     + '・ROAS・CPC・CVR は、エクセルの式で入れます（0で割るときは "n.a."）。見出しの行は固定します。\n\n'
     + (find ? '最後に、手を入れるキーワードの数と、いちばん優先するものを、短くまとめて教えてください。\n'
             : one ? '最後に、判断の結論を短くまとめて教えてください。もう安定していて、注視から外してよさそうなとき・メモを消して管理をやめてよさそうなときは、そう書いてください。\n'
-            : '最後に、調整するキーワードの数と、いちばん優先するものを、短くまとめて教えてください。もう安定していて、注視から外してよさそうなキーワード・メモを消して管理をやめてよさそうなキーワードがあれば、名前だけ挙げてください。\n');
+            : '最後に、入札を変える・様子見・卒業の数と、いちばん優先するものを、短くまとめて教えてください。メモの入札と今の入札が合わないキーワードがあれば、まとめて挙げてください。\n');
   return h;
 }
 let _kwAnaLast = null;   // いま出している依頼文の元（方針を書き直したときに作り直す）
