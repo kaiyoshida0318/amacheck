@@ -3239,7 +3239,7 @@ body.cw-on .cw-has-rest { background-image: repeating-linear-gradient(135deg, rg
     <div class="name"><span class="ama">Ama</span><span class="check">check</span></div>
   </div>
   <button class="newtab-btn" id="open-newtab" title="商品マスタ画面を新しいタブで開く"><span class="nt-ico">↗</span> 新しいタブ</button>
-  <span class="version">v6.41</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
+  <span class="version">v6.42</span><!-- v4.14：バージョンは「新しいタブ」の右 -->
   <!-- v4.47：ヘッダーの右は ADcheck v1.1514 の決まりで3つのまとまり（ときどき使う｜毎日の作業｜表示・データ）。塗りつぶしは主役（レポート追加＝ブランドの橙）と警告（赤・光る）だけ -->
   <div class="header-right">
     <div class="hg">
@@ -6319,7 +6319,8 @@ function switchView(name, fromPop){
   if (name === 'campaign') renderCampaignView();
   if (name === 'adkw') renderAdKwView();
   if (name === 'kwall') renderKwAllView();
-  if (name === 'kwwatch') renderKwWatchView();
+  if (name === 'kwwatch') { try { kwwFilter = kwManagedRunKeys().some(k => kwMemoDue(k)) ? 'due' : 'all'; } catch (e) {}   // v6.42：開いたときは「再評価日が来た」から（1件も無ければ 全体）
+    renderKwWatchView(); }
   if (name === 'kwwtrend') { kwmmPeriod = null; renderKwWTrendView(); }   // v4.05：開くたびに期間は自動（14日まで満了／15日から当月込）
   kwPlaceHideBtns();
   updateActiveTab(name);
